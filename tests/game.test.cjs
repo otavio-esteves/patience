@@ -1,0 +1,219 @@
+const assert = require('node:assert/strict');
+const { before, after, test } = require('node:test');
+const { pathToFileURL } = require('node:url');
+const { resolve } = require('node:path');
+const { chromium } = require('playwright');
+
+const url = pathToFileURL(resolve(__dirname, '../index.html')).href;
+let browser;
+
+before(async () => {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+});
+after(async () => browser.close());
+
+async function open(t, setup) {
+  const context = await browser.newContext({ reducedMotion: 'reduce', hasTouch: true });
+  t.after(() => context.close());
+  const errors = [];
+  context.on('page', page => page.on('pageerror', error => errors.push(error)));
+  t.after(() => assert.deepEqual(errors, []));
+  if (setup) await context.addInitScript(setup);
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() => localStorage.getItem('patience.v1'));
+  return page;
+}
+
+async function saved(page, moves) {
+  await page.waitForFunction(count =>
+    JSON.parse(localStorage.getItem('patience.v1')).game.moves === count, moves);
+  return page.evaluate(() => JSON.parse(localStorage.getItem('patience.v1')));
+}
+
+async function setColumns(page, columns) {
+  await page.evaluate(columns => {
+    const data = JSON.parse(localStorage.getItem('patience.v1'));
+    const cards = new Map(data.game.piles.flat().map(card => [card.id, card]));
+    data.game.piles = Array.from({ length: 13 }, () => []);
+    columns.forEach((ids, index) => {
+      data.game.piles[index + 6] = ids.map(id => {
+        const card = cards.get(id);
+        cards.delete(id);
+        return { ...card, up: true };
+      });
+    });
+    data.game.piles[0] = [...cards.values()].map(card => ({ ...card, up: false }));
+    localStorage.setItem('patience.v1', JSON.stringify(data));
+  }, columns);
+  await page.reload();
+}
+
+test('outra aba acompanha a partida e seu fechamento preserva o progresso', async t => {
+  const page = await open(t);
+  const other = await page.context().newPage();
+  await other.goto(url);
+  await page.locator('.stock').tap();
+  await other.waitForFunction(() => document.querySelector('#moves').textContent === '1 jogada');
+  await other.close();
+  await page.reload();
+  assert.equal(await page.locator('#moves').textContent(), '1 jogada');
+  await page.locator('#undo').tap();
+  assert.equal((await saved(page, 0)).elapsed, 0);
+  await page.waitForTimeout(1100);
+  assert.equal(await page.locator('#time').textContent(), '00:00');
+});
+
+test('uma aba desatualizada não substitui um novo jogo', async t => {
+  const page = await open(t);
+  const old = await page.context().newPage();
+  // Simula uma aba que ainda não processou o evento de armazenamento.
+  await old.addInitScript(() => {
+    window.addEventListener('storage', event => event.stopImmediatePropagation());
+  });
+  await old.goto(url);
+  await page.locator('#new').tap();
+  await page.locator('[data-draw="3"]').tap();
+  await page.locator('#deal').tap();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('patience.v1')).game.draw === 3);
+  const current = await saved(page, 0);
+  await old.locator('.stock').tap();
+  await old.waitForFunction(() => document.querySelector('#mode').textContent === 'Difícil');
+  await old.close();
+  assert.deepEqual((await saved(page, 0)).game, current.game);
+});
+
+test('a compra de três cartas, a reciclagem e o histórico sobrevivem à recarga', async t => {
+  const page = await open(t, () => {
+    delete Array.prototype.at;
+    delete window.structuredClone;
+  });
+  await page.locator('#new').tap();
+  await page.locator('[data-draw="3"]').tap();
+  await page.locator('#deal').tap();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('patience.v1')).game.draw === 3);
+  const initial = (await saved(page, 0)).game.piles[0];
+  for (let i = 0; i < 8; i++) await page.locator('.stock').tap();
+  const discard = (await saved(page, 8)).game.piles[1];
+  assert.deepEqual(discard.map(card => card.id), initial.map(card => card.id).reverse());
+  await page.locator('.stock').tap();
+  assert.deepEqual((await saved(page, 9)).game.piles[0], initial);
+  await page.reload();
+  await page.locator('#undo').tap();
+  assert.deepEqual((await saved(page, 8)).game.piles[1], discard);
+});
+
+test('dados incompletos preservam a mesa, cartas inválidas iniciam outra partida', async t => {
+  const page = await open(t, () => {
+    // A partida volta a contar na recarga. Fixe o relógio para testar o valor restaurado.
+    performance.now = () => 0;
+  });
+  await page.locator('.stock').tap();
+  const original = await saved(page, 1);
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('patience.v1'));
+    delete data.history;
+    delete data.elapsed;
+    delete data.revision;
+    localStorage.setItem('patience.v1', JSON.stringify(data));
+  });
+  await page.reload();
+  assert.equal(await page.locator('#moves').textContent(), '1 jogada');
+  assert.equal(await page.locator('#time').textContent(), '00:00');
+  assert.ok(await page.locator('#undo').isDisabled());
+  await page.locator('.stock').tap();
+  const next = await saved(page, 2);
+  assert.deepEqual(next.history, [original.game]);
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('patience.v1'));
+    data.history[0].piles[6][0].rank = 0;
+    localStorage.setItem('patience.v1', JSON.stringify(data));
+  });
+  await page.reload();
+  assert.ok(await page.locator('#undo').isDisabled());
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('patience.v1'));
+    data.game.piles[6][0].id = data.game.piles[7][0].id;
+    localStorage.setItem('patience.v1', JSON.stringify(data));
+  });
+  await page.reload();
+  assert.equal(await page.locator('#moves').textContent(), '0 jogadas');
+  assert.match(await page.locator('#notice').textContent(), /inválida/);
+  assert.equal((await saved(page, 0)).game.piles.flat().length, 52);
+});
+
+test('um navegador sem suporte a diálogos exibe uma instrução de atualização', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.addInitScript(() => { delete HTMLDialogElement.prototype.showModal; });
+  await page.goto(url);
+  assert.match(await page.locator('[role="alert"]').textContent(), /Atualize/);
+});
+
+test('a jogada pelo teclado mantém o foco ao mover e desfazer', async t => {
+  const page = await open(t);
+  await setColumns(page, [[0], [14]]);
+  await page.locator('[data-id="0"]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.equal((await saved(page, 1)).game.piles[7].length, 2);
+  assert.equal(await page.locator('#board :focus').getAttribute('data-id'), '0');
+  await page.keyboard.press('Control+z');
+  assert.equal((await saved(page, 0)).game.piles[6][0].id, 0);
+  assert.equal(await page.locator('#board :focus').getAttribute('data-id'), '0');
+});
+
+test('um destino inválido pelo teclado não move a carta do destino', async t => {
+  const page = await open(t);
+  await setColumns(page, [[0], [13], [14]]);
+  await page.locator('[data-id="0"]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#moves').textContent(), '0 jogadas');
+  assert.match(await page.locator('#notice').textContent(), /Destino inválido/);
+  assert.equal(await page.locator('#board :focus').getAttribute('data-id'), '13');
+});
+
+test('deslizar sobre o monte não compra cartas e cada toque compra uma só', async t => {
+  const page = await open(t);
+  const stock = page.locator('.stock');
+  const { x, y } = await stock.boundingBox();
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x: x + 15, y: y + 15 }]
+  });
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchMove', touchPoints: [{ x: x + 15, y: y + 150 }]
+  });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await page.locator('#moves').textContent(), '0 jogadas');
+  await stock.tap();
+  assert.equal(await page.locator('#moves').textContent(), '1 jogada');
+  await stock.click();
+  assert.equal(await page.locator('#moves').textContent(), '2 jogadas');
+});
+
+test('um clique sem ponteiro ativa o monte e permite escolher origem e destino', async t => {
+  const page = await open(t);
+  await setColumns(page, [[0], [14]]);
+  await page.locator('.stock').dispatchEvent('click');
+  assert.equal(await page.locator('#moves').textContent(), '1 jogada');
+  await page.locator('[data-id="0"]').dispatchEvent('click');
+  await page.locator('[data-id="14"]').dispatchEvent('click');
+  assert.equal((await saved(page, 2)).game.piles[7][1].id, 0);
+});
+
+test('a navegação por Tab mantém a última carta acima do rodapé', async t => {
+  const page = await open(t);
+  await page.setViewportSize({ width: 360, height: 540 });
+  await setColumns(page, [[12, 24, 10, 22, 8, 20, 6, 18, 4, 16, 2, 14, 0]]);
+  await page.locator('[data-id="14"]').focus();
+  await page.keyboard.press('Tab');
+  const focused = page.locator('#board :focus');
+  assert.equal(await focused.getAttribute('data-id'), '0');
+  const card = await focused.boundingBox();
+  const footer = await page.locator('footer').boundingBox();
+  assert.ok(card.y >= 0 && card.y + card.height <= footer.y);
+});

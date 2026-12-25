@@ -8,6 +8,7 @@
   * { box-sizing: border-box }
   :root {
     color-scheme: light;
+    scroll-padding-bottom: var(--footer-height, 0px);
     --gap: clamp(5px, 1.45vw, 18px);
     --radius: clamp(5px, .9vw, 12px);
     --inset: clamp(9px, 3vw, 44px);
@@ -121,6 +122,12 @@
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+  #unsupported {
+    max-width: 32rem;
+    margin: auto;
+    padding: 2rem;
+    line-height: 1.5;
+  }
   button {
     border: 0;
     background: transparent;
@@ -190,7 +197,7 @@
   .stats span { display: flex; align-items: center; gap: 6px }
   .stats .icon { width: 18px; height: 18px; opacity: .85 }
   .actions { justify-content: center; font-size: 14px }
-  main { padding-bottom: calc(100px + env(safe-area-inset-bottom)) }
+  main { padding-bottom: var(--footer-height, 100px) }
   #board {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -389,8 +396,8 @@
     max-width: 90%;
     z-index: 120;
   }
-  #finish { display: flex; margin: 12px auto }
-  #finish[hidden] { display: none }
+  main > .primary { display: flex; margin: 12px auto }
+  main > .primary[hidden] { display: none }
   dialog {
     width: min(360px, 90%);
     border: 0;
@@ -401,11 +408,87 @@
     box-shadow: 0 16px 60px #10392d38;
   }
   dialog::backdrop { background: #06352b66 }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: dialog-enter 180ms cubic-bezier(.2, .8, .2, 1) }
+    dialog[open]::backdrop { animation: backdrop-enter 150ms ease-out }
+    .switch::before { transition: transform 180ms ease-out }
+    @keyframes dialog-enter {
+      from { opacity: 0; transform: translateY(8px) scale(.98) }
+    }
+    @keyframes backdrop-enter {
+      from { opacity: 0 }
+    }
+  }
   h2 { margin: 0; font: 700 22px system-ui, sans-serif; letter-spacing: -.035em }
   dialog button.primary { background: #137957; color: white }
   dialog button.primary:enabled:hover { background: #104838 }
   dialog button:enabled:hover { background: #17433510 }
   dialog p { font-size: 15px; line-height: 1.5 }
+  #victory {
+    padding: 0 0 20px;
+    text-align: center;
+  }
+  #victory h2 { margin-top: 18px; font-size: 28px }
+  #result { margin: 6px 16px 20px; font-variant-numeric: tabular-nums; text-wrap: balance }
+  #victory .actions { margin: 0 20px }
+  #celebration {
+    position: relative;
+    height: 152px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 100%, #ffd97155, transparent 68%), var(--table);
+  }
+  #celebration .card {
+    width: 62px;
+    height: auto;
+    aspect-ratio: 1 / 1.4;
+    top: auto;
+    left: 50%;
+    bottom: 22px;
+    border-radius: 8px;
+    transform-origin: center bottom;
+    transform: translateX(calc(-50% + var(--offset))) rotate(var(--angle));
+    box-shadow: 0 3px 8px #071f2838, 0 0 0 1px #ffffff30;
+    pointer-events: none;
+  }
+  #celebration::before, #celebration::after {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    background: var(--gold);
+    clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  }
+  #celebration::before { top: 34px; left: 11% }
+  #celebration::after { top: 75px; right: 10% }
+  .confetti {
+    position: absolute;
+    left: 50%;
+    top: 65%;
+    width: 6px;
+    height: 10px;
+    border-radius: 2px;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #victory[open] .card { animation: fan-out 460ms cubic-bezier(.2, .85, .3, 1.2) }
+    #victory[open] .confetti { animation: confetti 900ms ease-out both }
+    #victory[open] #celebration::before, #victory[open] #celebration::after {
+      animation: sparkle 600ms ease-out;
+    }
+    @keyframes fan-out {
+      from { transform: translateX(-50%) translateY(22px) scale(.85) }
+    }
+    @keyframes sparkle {
+      from { opacity: 0; transform: scale(.4) rotate(-40deg) }
+      60% { transform: scale(1.2) }
+    }
+    @keyframes confetti {
+      from { transform: translate(0, 0) rotate(0) }
+      15% { opacity: 1 }
+      55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(160deg) }
+      to { opacity: 0; transform: translate(var(--x), 65px) rotate(310deg) }
+    }
+  }
   .choices { display: flex; gap: 8px; margin: 20px 0 }
   .choices button {
     flex: 1;
@@ -437,7 +520,7 @@
   .theme-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
   .theme-list button { flex-direction: column; padding: 4px 4px 10px; font-size: 14px }
   .theme-list button[aria-pressed="true"] { background: #e2f5eb; box-shadow: inset 0 0 0 2px #168461 }
-  #darkMode {
+  dialog [role="switch"] {
     width: 100%;
     justify-content: flex-start;
     gap: 10px;
@@ -446,7 +529,9 @@
     font-size: 15px;
     font-weight: 550;
   }
-  #darkMode .switch {
+  dialog [role="switch"][hidden] { display: none }
+  #shuffle { margin: -8px 0 12px }
+  dialog .switch {
     width: 42px;
     height: 24px;
     margin-left: auto;
@@ -462,8 +547,8 @@
     border-radius: 50%;
     background: white;
   }
-  #darkMode[aria-checked="true"] .switch { background: #49cca1 }
-  #darkMode[aria-checked="true"] .switch::before { transform: translateX(18px); background: #123b36 }
+  [aria-checked="true"] .switch { background: #49cca1 }
+  [aria-checked="true"] .switch::before { transform: translateX(18px); background: #123b36 }
   [data-dark] dialog { background: #1b272e; color: var(--ink) }
   [data-dark] dialog::backdrop { background: #03091291 }
   [data-dark] dialog button:enabled:hover { background: #ffffff12 }
@@ -478,7 +563,7 @@
   [data-dark] .card { box-shadow: inset 0 0 0 1px #ffffff1c, 0 2px 4px #0005 }
   [data-dark] .column .card:not(:last-child, .back) { box-shadow: inset 0 1px 0 #ffffff30, 0 2px 4px #0005 }
   [data-dark] #notice { background: #273c48 }
-  [data-dark] #finish { background: #8be4c6; color: #102e28 }
+  [data-dark] main > .primary { background: #8be4c6; color: #102e28 }
   .preview {
     position: relative;
     width: 100%;
@@ -497,11 +582,11 @@
     pointer-events: none;
   }
   .preview .card + .card { left: 45%; transform: translateY(-50%) rotate(9deg) }
-  [data-theme="menta"] #board .rank, .preview[data-theme="menta"] .rank {
+  [data-theme="menta"] :is(#board, #celebration) .rank, .preview[data-theme="menta"] .rank {
     font-size: 30cqw;
     color: inherit;
   }
-  [data-theme="menta"] #board .suit, .preview[data-theme="menta"] .suit {
+  [data-theme="menta"] :is(#board, #celebration) .suit, .preview[data-theme="menta"] .suit {
     font-family: Georgia, serif;
   }
   .classic-face .rank { font: bold 26cqw/1 Georgia, serif; left: 5% }
@@ -556,12 +641,14 @@
     .theme-list button { font-size: 12px }
   }
   @media (max-height: 510px) and (orientation: landscape) {
+    :root { scroll-padding-bottom: 0 }
     #themes { padding: 12px 16px }
     #themes .actions { margin-bottom: 6px }
     #darkMode { margin-top: 6px }
     .preview { aspect-ratio: 1.5 }
     .preview .card { width: 36%; left: 18% }
     #menu { padding: 14px 20px }
+    #shuffle { margin: 0 0 6px; font-size: 14px }
     .choices { margin: 10px 0 }
     .choices button { padding: 10px 6px }
     .choices .card { width: 50px; margin-bottom: 4px }
@@ -575,6 +662,17 @@
     footer .icon { width: 20px; height: 20px }
     main { padding-bottom: 0 }
     #notice { bottom: 60px }
+  }
+  @media (max-height: 360px) and (orientation: landscape) {
+    #victory { padding-bottom: 12px }
+    #victory h2 { margin-top: 10px; font-size: 24px }
+    #result { margin: 4px 12px 12px }
+    #celebration { height: 120px }
+    #celebration .card { width: 50px; bottom: 16px }
+    #menu { padding: 10px 20px }
+    .choices { margin: 6px 0 }
+    .choices button { padding: 6px }
+    .choices .card { width: 40px }
   }
 </style>
 </head>
@@ -615,7 +713,7 @@
     </button>
 </footer>
 <div id="notice" role="status" hidden></div>
-<dialog id="themes" aria-labelledby="themesTitle">
+<dialog id="themes" aria-labelledby="themesTitle" closedby="any">
   <div class="actions">
     <h2 id="themesTitle">Temas</h2>
     <button id="closeThemes">Fechar</button>
@@ -633,19 +731,24 @@
     <span class="switch" aria-hidden="true"></span>
   </button>
 </dialog>
-<dialog id="menu">
+<dialog id="menu" closedby="any">
   <h2>Novo jogo</h2>
   <div class="choices">
     <button data-draw="1" data-suit="1">Fácil <small>1 carta por vez</small></button>
     <button data-draw="3" data-suit="0">Difícil <small>3 cartas por vez</small></button>
   </div>
+  <button id="shuffle" role="switch" aria-checked="false" hidden>
+    Embaralhar ao recolher
+    <span class="switch" aria-hidden="true"></span>
+  </button>
   <div class="actions">
     <button id="cancel">Cancelar</button>
     <button id="deal" class="primary">Começar</button>
   </div>
 </dialog>
-<dialog id="victory">
-  <h2>Você venceu!</h2>
+<dialog id="victory" closedby="any" aria-labelledby="victoryTitle" aria-describedby="result">
+  <div id="celebration" aria-hidden="true"></div>
+  <h2 id="victoryTitle">Parabéns!</h2>
   <p id="result"></p>
   <div class="actions">
     <button id="review">Ver mesa</button>
@@ -663,6 +766,7 @@ const columns = [6, 7, 8, 9, 10, 11, 12];
 const stock = 0;
 const waste = 1;
 const storageKey = 'patience.v1';
+const historyLimit = 50;
 const byId = id => document.getElementById(id);
 const board = byId('board');
 const menu = byId('menu');
@@ -678,6 +782,9 @@ let noticeTimer;
 let finishing = false;
 let elapsed = 0;
 let startedAt = null;
+let storedValue = null;
+let revision = 0;
+let pendingSave = null;
 
 const soundButton = byId('sound');
 const effects = {};
@@ -703,28 +810,39 @@ soundButton.onclick = () => {
   }
   try {
     localStorage.setItem('patience.sound', String(enabled));
-  } catch {}
+  } catch (error) {}
 };
 
-function deal(draw) {
+function shuffleDeck(deck) {
+  let changed = false;
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    if (i === j) continue;
+    changed = true;
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  // Uma sequência de escolhas iguais à posição atual manteria a ordem original.
+  if (!changed && deck.length > 1) [deck[0], deck[1]] = [deck[1], deck[0]];
+}
+
+function deal(draw, shuffleOnRecycle = false) {
   const deck = Array.from({ length: 52 }, (_, id) => ({
     id, rank: id % 13 + 1, suit: Math.floor(id / 13), up: false
   }));
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
+  shuffleDeck(deck);
   const piles = Array.from({ length: 13 }, () => []);
   for (const column of columns) {
     piles[column] = deck.splice(0, column - 5);
-    piles[column].at(-1).up = true;
+    const cards = piles[column];
+    cards[cards.length - 1].up = true;
   }
   piles[stock] = deck;
-  return { piles, draw, moves: 0 };
+  return { piles, draw, shuffleOnRecycle: draw === 3 && shuffleOnRecycle, moves: 0 };
 }
 
 function topCard(pile) {
-  return game.piles[pile].at(-1);
+  const cards = game.piles[pile];
+  return cards[cards.length - 1];
 }
 
 function won() {
@@ -739,7 +857,7 @@ function canFinish() {
 function canMove({ from, index }, to) {
   const source = game.piles[from];
   const card = source[index];
-  if (!card?.up || from === to || from === stock || to < 2) return false;
+  if (!card || !card.up || from === to || from === stock || to < 2) return false;
   if (from < 6 && index !== source.length - 1) return false;
   const base = topCard(to);
   if (to < 6) {
@@ -766,6 +884,7 @@ function drawCards() {
         card.up = false;
         deck.push(card);
       }
+      if (game.shuffleOnRecycle) shuffleDeck(deck);
       return;
     }
     for (let i = 0; i < game.draw && deck.length; i++) {
@@ -789,17 +908,17 @@ function move(source, to) {
 }
 
 function change(action) {
-  history.push(structuredClone(game));
-  if (history.length > 50) history.shift();
+  // A partida contém apenas os dados serializáveis usados no salvamento.
+  history.push(JSON.parse(JSON.stringify(game)));
+  if (history.length > historyLimit) history.shift();
   action();
   game.moves++;
-  if (startedAt === null) startedAt = performance.now();
+  if (startedAt === null && !document.hidden) startedAt = performance.now();
   clearMarks();
   render(true);
   if (won()) {
     pauseClock();
-    byId('result').textContent = byId('moves').textContent + ' em ' + byId('time').textContent + '.';
-    victory.showModal();
+    celebrate();
   }
   save();
 }
@@ -808,7 +927,12 @@ function undo() {
   if (!history.length || finishing || drag) return;
   playSound('flip');
   game = history.pop();
-  if (startedAt === null) startedAt = performance.now();
+  if (!game.moves) {
+    startedAt = null;
+    elapsed = 0;
+  } else if (startedAt === null && !document.hidden) {
+    startedAt = performance.now();
+  }
   clearMarks();
   render(true);
   save();
@@ -830,11 +954,118 @@ function pauseClock() {
   updateClock();
 }
 
-function save() {
+function validGame(state) {
+  if (!state || ![1, 3].includes(state.draw) ||
+      (state.shuffleOnRecycle !== undefined && typeof state.shuffleOnRecycle !== 'boolean') ||
+      (state.shuffleOnRecycle && state.draw !== 3) ||
+      !Number.isSafeInteger(state.moves) || state.moves < 0 ||
+      !Array.isArray(state.piles) || state.piles.length !== 13) return false;
+  const ids = new Set();
+  for (const [pile, cards] of state.piles.entries()) {
+    if (!Array.isArray(cards) || cards.length > 52) return false;
+    for (const [index, card] of cards.entries()) {
+      if (!card || !Number.isInteger(card.id) || card.id < 0 || card.id >= 52 ||
+          ids.has(card.id) || card.rank !== card.id % 13 + 1 ||
+          card.suit !== Math.floor(card.id / 13) || typeof card.up !== 'boolean') return false;
+      ids.add(card.id);
+      if (pile === stock && card.up) return false;
+      if (pile === waste && !card.up) return false;
+      if (foundations.includes(pile) &&
+          (!card.up || card.suit !== pile - 2 || card.rank !== index + 1)) return false;
+      if (pile >= 6) {
+        const previous = cards[index - 1];
+        if (index === cards.length - 1 && !card.up) return false;
+        if (previous && previous.up &&
+            (!card.up || previous.rank !== card.rank + 1 || previous.suit % 2 === card.suit % 2)) return false;
+      }
+    }
+  }
+  return ids.size === 52;
+}
+
+function readSave(value) {
+  let saved;
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ game, elapsed: currentTime(), history }));
-  } catch {
-    // A partida também funciona em janelas que bloqueiam o armazenamento local.
+    saved = JSON.parse(value);
+  } catch (error) {
+    return null;
+  }
+  if (!saved || !validGame(saved.game)) return null;
+  const state = saved.game;
+  const validHistory = Array.isArray(saved.history) && saved.history.length <= historyLimit &&
+    saved.history.every((entry, index) => validGame(entry) && entry.draw === state.draw &&
+      Boolean(entry.shuffleOnRecycle) === Boolean(state.shuffleOnRecycle) &&
+      entry.moves === state.moves - saved.history.length + index);
+  return {
+    game: state,
+    revision: Number.isSafeInteger(saved.revision) && saved.revision > 0 ? saved.revision : 0,
+    history: validHistory ? saved.history : [],
+    elapsed: state.moves && Number.isFinite(saved.elapsed) && saved.elapsed >= 0 ? saved.elapsed : 0
+  };
+}
+
+function loadGame(saved) {
+  game = saved.game;
+  history = saved.history;
+  revision = saved.revision;
+  elapsed = saved.elapsed;
+  startedAt = game.moves && !won() && !document.hidden ? performance.now() : null;
+}
+
+function syncGame(value) {
+  if (value === storedValue) return true;
+  const saved = readSave(value);
+  if (!saved) {
+    // O armazenamento pode ter sido limpo enquanto a partida estava aberta.
+    storedValue = value;
+    return true;
+  }
+  storedValue = value;
+  // Uma atualização só do relógio não deve cancelar uma jogada em andamento.
+  if (revision && revision === saved.revision) {
+    if (game.moves && saved.elapsed > currentTime()) {
+      elapsed = saved.elapsed;
+      if (startedAt !== null) startedAt = performance.now();
+      updateClock();
+    }
+    return true;
+  }
+  drag = null;
+  finishing = false;
+  if (victory.open) victory.close();
+  clearMarks();
+  loadGame(saved);
+  render();
+  notify('Partida atualizada em outra aba');
+  return false;
+}
+
+function save(clockOnly = false) {
+  if (pendingSave) {
+    if (!clockOnly) pendingSave = 'game';
+    return;
+  }
+  pendingSave = clockOnly ? 'clock' : 'game';
+  const commit = () => {
+    const updateGame = pendingSave === 'game';
+    pendingSave = null;
+    try {
+      const current = localStorage.getItem(storageKey);
+      if (!syncGame(current)) return;
+      const nextRevision = updateGame ? revision + 1 : revision;
+      const value = JSON.stringify({ game, elapsed: currentTime(), history, revision: nextRevision });
+      localStorage.setItem(storageKey, value);
+      storedValue = value;
+      revision = nextRevision;
+    } catch (error) {
+      notify('Não foi possível salvar a partida neste dispositivo');
+    }
+  };
+  // O bloqueio mantém a leitura e a gravação juntas entre abas.
+  if (navigator.locks) {
+    navigator.locks.request(storageKey, commit).catch(commit);
+  } else {
+    commit();
   }
 }
 
@@ -851,14 +1082,11 @@ function restore() {
       document.documentElement.dataset.theme = theme;
     }
     soundButton.setAttribute('aria-pressed', localStorage.getItem('patience.sound') !== 'false');
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved?.game?.piles?.length !== 13 || saved.game.piles.flat().length !== 52) return;
-    game = saved.game;
-    history = saved.history;
-    elapsed = saved.elapsed;
-    if (game.moves && !won()) startedAt = performance.now();
-  } catch {
-    game = undefined;
+    storedValue = localStorage.getItem(storageKey);
+    const saved = readSave(storedValue);
+    if (saved) loadGame(saved);
+  } catch (error) {
+    // O jogo continua em memória se o navegador bloquear o armazenamento.
   }
 }
 
@@ -922,6 +1150,29 @@ function cardNode(card, index, theme = document.documentElement.dataset.theme) {
   return node;
 }
 
+function celebrate() {
+  const art = byId('celebration');
+  art.replaceChildren();
+  const colors = ['var(--gold)', '#ff8b8b', '#67d0db', 'var(--paper)'];
+  for (let i = 0; i < 16; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti';
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--x', (i % 2 ? 1 : -1) * (85 + Math.random() * 85) + 'px');
+    piece.style.setProperty('--y', (-30 - Math.random() * 90) + 'px');
+    piece.style.animationDelay = Math.random() * 120 + 'ms';
+    art.append(piece);
+  }
+  for (const suit of suits.keys()) {
+    const king = cardNode({ rank: 13, suit, up: true });
+    king.style.setProperty('--angle', (suit - 1.5) * 15 + 'deg');
+    king.style.setProperty('--offset', (suit - 1.5) * 22 + 'px');
+    art.append(king);
+  }
+  byId('result').textContent = 'Vitória em ' + byId('time').textContent + ' · ' + byId('moves').textContent;
+  victory.showModal();
+}
+
 function animateCard(node, origin, delay, flip) {
   const rect = node.getBoundingClientRect();
   const x = origin.left - rect.left;
@@ -954,6 +1205,9 @@ function animateCard(node, origin, delay, flip) {
 }
 
 function render(animate = false, dealing = false) {
+  const focused = document.activeElement;
+  const focusedPile = board.contains(focused) && focused.closest('.pile');
+  const focusedId = focusedPile && focused.dataset.id;
   const previous = new Map();
   const motion = !reducedMotion.matches && (animate || dealing);
   if (motion) {
@@ -964,8 +1218,10 @@ function render(animate = false, dealing = false) {
       });
     }
   }
+  const footerHeight = document.querySelector('footer').offsetHeight;
+  document.documentElement.style.setProperty('--footer-height', footerHeight + 'px');
   const { width, height, top: start } = slots[6].getBoundingClientRect();
-  const room = innerHeight - start - height - 18 - document.querySelector('footer').offsetHeight;
+  const room = innerHeight - start - height - 18 - footerHeight;
   const compact = matchMedia('(max-width: 720px)').matches;
   const faceStep = width * (compact ? .55 : .47);
   const backStep = width * (compact ? .34 : .22);
@@ -1011,9 +1267,9 @@ function render(animate = false, dealing = false) {
         const delay = (Number(node.dataset.index) * 7 + pile - 6) * 14;
         animateCard(node, deck, delay, !node.classList.contains('back'));
       } else if (!dealing && (old || pile === waste)) {
-        const flip = (old?.back ?? true) && !node.classList.contains('back');
+        const flip = (!old || old.back) && !node.classList.contains('back');
         const delay = pile === waste && flip ? drawn++ * 54 : 0;
-        animateCard(node, old?.rect ?? deck, delay, flip);
+        animateCard(node, old ? old.rect : deck, delay, flip);
       }
     }
   }
@@ -1023,6 +1279,11 @@ function render(animate = false, dealing = false) {
   byId('hint').disabled = won() || finishing;
   byId('finish').hidden = !canFinish() || finishing;
   updateClock();
+  if (focusedPile && (!focused.isConnected || focused.tabIndex < 0)) {
+    const sameCard = focusedId && board.querySelector('.card[data-id="' + focusedId + '"][tabindex="0"]');
+    const next = sameCard || focusedPile.querySelector('.card:last-child[tabindex="0"]') || focusedPile;
+    next.focus();
+  }
 }
 
 function clearMarks() {
@@ -1068,7 +1329,8 @@ function hint() {
     notify('Mova a carta destacada para o destino marcado');
   } else if (topCard(stock) || topCard(waste)) {
     slots[stock].classList.add('target');
-    notify(topCard(stock) ? 'Vire a próxima carta' : 'Recolha o descarte');
+    if (topCard(stock)) notify('Vire a próxima carta');
+    else notify(game.shuffleOnRecycle ? 'Recolha e embaralhe o descarte' : 'Recolha o descarte');
   } else {
     notify('Tente desfazer uma jogada');
   }
@@ -1079,7 +1341,16 @@ function tap(pile, node, keyboard = false) {
   const source = selected;
   clearMarks();
   if (pile === stock) return drawCards();
-  if (source && canMove(source, pile)) return move(source, pile);
+  if (source) {
+    if (!canMove(source, pile)) {
+      notify('Destino inválido. Selecione a carta novamente.');
+      return;
+    }
+    const id = game.piles[source.from][source.index].id;
+    move(source, pile);
+    if (keyboard && !won()) slots[pile].querySelector('[data-id="' + id + '"]').focus();
+    return;
+  }
   if (!node || node.classList.contains('back')) return;
   const card = { from: pile, index: Number(node.dataset.index) };
   const targets = destinations(card);
@@ -1087,7 +1358,7 @@ function tap(pile, node, keyboard = false) {
     node.classList.remove('flash');
     void node.offsetWidth;
     node.classList.add('flash');
-  } else if (keyboard && !source) {
+  } else if (keyboard) {
     selected = card;
     node.classList.add('marked');
     for (const to of targets) slots[to].classList.add('target');
@@ -1102,9 +1373,9 @@ board.addEventListener('pointerdown', event => {
   if (!slot) return;
   const node = event.target.closest('.card');
   const from = Number(slot.dataset.pile);
-  const index = Number(node?.dataset.index);
+  const index = node ? Number(node.dataset.index) : -1;
   const cards = game.piles[from];
-  const movable = cards[index]?.up && (from >= 6 || index === cards.length - 1);
+  const movable = cards[index] && cards[index].up && (from >= 6 || index === cards.length - 1);
   drag = {
     id: event.pointerId, from, index, node, x: event.clientX, y: event.clientY,
     nodes: movable ? [...slot.querySelectorAll('.card')].filter(card => Number(card.dataset.index) >= index) : [],
@@ -1115,7 +1386,8 @@ board.addEventListener('pointerdown', event => {
 });
 
 function dropTarget(event) {
-  const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest('.pile');
+  const element = document.elementFromPoint(event.clientX, event.clientY);
+  const slot = element && element.closest('.pile');
   if (slot && canMove(drag, Number(slot.dataset.pile))) return Number(slot.dataset.pile);
   const rect = drag.node.getBoundingClientRect();
   const center = rect.left + rect.width / 2;
@@ -1132,16 +1404,24 @@ function dropTarget(event) {
   return closest;
 }
 
+function movedBeyondTap(event) {
+  return Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 6;
+}
+
 board.addEventListener('pointermove', event => {
-  if (drag?.id !== event.pointerId || !drag.nodes.length) return;
+  if (!drag || drag.id !== event.pointerId) return;
+  if (!drag.moving && !movedBeyondTap(event)) return;
+  if (!drag.nodes.length) {
+    drag.moving = true;
+    return;
+  }
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
-  if (!drag.moving && Math.hypot(dx, dy) < 6) return;
   if (!drag.moving) {
     clearMarks();
     drag.moving = true;
     for (const node of drag.nodes) {
-      node.getAnimations().forEach(animation => animation.cancel());
+      if (node.getAnimations) node.getAnimations().forEach(animation => animation.cancel());
       node.classList.add('dragging');
     }
   }
@@ -1151,10 +1431,11 @@ board.addEventListener('pointermove', event => {
 });
 
 function endDrag(event) {
-  if (drag?.id !== event.pointerId) return;
+  if (!drag || drag.id !== event.pointerId) return;
   const source = drag;
   const cancelled = event.type !== 'pointerup';
-  const to = !cancelled && drag.moving ? dropTarget(event) : null;
+  const tapped = !cancelled && !drag.moving && !movedBeyondTap(event);
+  const to = !cancelled && drag.moving && drag.nodes.length ? dropTarget(event) : null;
   drag = null;
   if (to !== null) return move(source, to);
   if (source.moving) {
@@ -1169,7 +1450,7 @@ function endDrag(event) {
         });
       }
     }
-  } else if (!cancelled) {
+  } else if (tapped) {
     tap(source.from, source.node);
   }
 }
@@ -1177,11 +1458,22 @@ board.addEventListener('pointerup', endDrag);
 board.addEventListener('pointercancel', endDrag);
 board.addEventListener('lostpointercapture', endDrag);
 
+function activateButton(event) {
+  const button = event.target.closest('[role="button"]');
+  if (!button || drag) return;
+  const slot = button.closest('.pile');
+  tap(Number(slot.dataset.pile), button.closest('.card'), true);
+}
+
 board.addEventListener('keydown', event => {
   if (!['Enter', ' '].includes(event.key)) return;
   event.preventDefault();
-  const slot = event.target.closest('.pile');
-  tap(Number(slot.dataset.pile), event.target.closest('.card'), true);
+  activateButton(event);
+});
+
+board.addEventListener('click', event => {
+  // O ponteiro já foi tratado em pointerup. Leitores de tela podem emitir apenas click.
+  if (event.detail === 0 && !event.pointerType) activateButton(event);
 });
 
 document.addEventListener('keydown', event => {
@@ -1196,6 +1488,32 @@ document.addEventListener('keydown', event => {
 
 byId('undo').onclick = undo;
 byId('hint').onclick = hint;
+
+// WebViews antigos não implementam closedby. Só feche se o clique começar e terminar fora.
+for (const dialog of [menu, themes, victory]) {
+  if ('closedBy' in dialog) continue;
+  let pressedOutside = false;
+  function outside(event) {
+    const rect = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom);
+  }
+  dialog.addEventListener('pointerdown', event => {
+    pressedOutside = outside(event);
+  });
+  dialog.addEventListener('click', event => {
+    if (pressedOutside && outside(event)) dialog.close();
+    pressedOutside = false;
+  });
+}
+
+function animateAppearance() {
+  if (reducedMotion.matches) return;
+  const options = { duration: 180, easing: 'ease-out' };
+  board.animate([{ opacity: .75 }, { opacity: 1 }], options);
+  if (themes.open) themes.animate([{ opacity: .85 }, { opacity: 1 }], options);
+}
+
 for (const button of themeButtons) {
   const theme = button.dataset.choice;
   const preview = button.querySelector('.preview');
@@ -1209,9 +1527,10 @@ for (const button of themeButtons) {
     }
     clearMarks();
     render();
+    animateAppearance();
     try {
       localStorage.setItem('patience.theme', theme);
-    } catch {}
+    } catch (error) {}
   };
 }
 byId('openThemes').onclick = () => {
@@ -1226,27 +1545,35 @@ byId('closeThemes').onclick = () => themes.close();
 byId('darkMode').onclick = () => {
   const enabled = !document.documentElement.hasAttribute('data-dark');
   setDarkMode(enabled);
+  animateAppearance();
   try {
     localStorage.setItem('patience.dark', String(enabled));
-  } catch {}
+  } catch (error) {}
 };
 byId('finish').onclick = async () => {
   if (!canFinish() || finishing) return;
+  const current = game;
   finishing = true;
-  while (!won()) {
+  while (game === current && !won()) {
     const from = columns.find(pile => topCard(pile) &&
       canMove({ from: pile, index: game.piles[pile].length - 1 }, topCard(pile).suit + 2));
     if (from === undefined) break;
     move({ from, index: game.piles[from].length - 1 }, topCard(from).suit + 2);
     if (!reducedMotion.matches) await new Promise(resolve => setTimeout(resolve, 100));
   }
+  if (game !== current) return;
   finishing = false;
   byId('undo').disabled = !history.length;
 };
 
 const choices = [...menu.querySelectorAll('[data-draw]')];
+const shuffleSwitch = byId('shuffle');
+shuffleSwitch.onclick = () => {
+  shuffleSwitch.setAttribute('aria-checked', shuffleSwitch.getAttribute('aria-checked') !== 'true');
+};
 function choose(draw) {
   for (const button of choices) button.setAttribute('aria-pressed', Number(button.dataset.draw) === draw);
+  shuffleSwitch.hidden = draw !== 3;
 }
 for (const button of choices) {
   const king = cardNode({ rank: 13, suit: Number(button.dataset.suit), up: true }, 0, 'mar');
@@ -1257,6 +1584,7 @@ for (const button of choices) {
 byId('mode').onclick = byId('new').onclick = () => {
   if (finishing || drag) return;
   choose(game.draw);
+  shuffleSwitch.setAttribute('aria-checked', Boolean(game.shuffleOnRecycle));
   menu.showModal();
 };
 byId('cancel').onclick = () => menu.close();
@@ -1266,7 +1594,8 @@ byId('again').onclick = () => {
   byId('new').click();
 };
 byId('deal').onclick = () => {
-  game = deal(Number(menu.querySelector('[aria-pressed=true]').dataset.draw));
+  const draw = Number(menu.querySelector('[aria-pressed=true]').dataset.draw);
+  game = deal(draw, shuffleSwitch.getAttribute('aria-checked') === 'true');
   history = [];
   startedAt = null;
   elapsed = 0;
@@ -1277,26 +1606,46 @@ byId('deal').onclick = () => {
   save();
 };
 
-restore();
-const firstDeal = !game;
-if (firstDeal) game = deal(1);
-render(false, firstDeal);
-save();
-setInterval(updateClock, 1000);
-window.addEventListener('resize', () => {
-  if (!drag) {
-    clearMarks();
-    render();
-  }
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    pauseClock();
+function startGame() {
+  restore();
+  const firstDeal = !game;
+  if (firstDeal) game = deal(1);
+  render(false, firstDeal);
+  if (firstDeal) {
+    if (storedValue !== null) notify('A partida salva era inválida. Um novo jogo foi iniciado.');
     save();
-  } else if (game.moves && !won()) {
-    startedAt = performance.now();
   }
-});
+  setInterval(updateClock, 1000);
+  window.addEventListener('resize', () => {
+    if (!drag) {
+      clearMarks();
+      render();
+    }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== storageKey || pendingSave) return;
+    try {
+      syncGame(localStorage.getItem(storageKey));
+    } catch (error) {
+      // O armazenamento pode ser bloqueado durante a partida.
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && startedAt !== null) {
+      pauseClock();
+      save(true);
+    } else if (!document.hidden && game.moves && !won()) {
+      startedAt = performance.now();
+    }
+  });
+}
+
+if (typeof menu.showModal === 'function' && window.PointerEvent && Element.prototype.animate &&
+    window.CSS && CSS.supports('font-size', '1cqw') && CSS.supports('height', '100dvh')) {
+  startGame();
+} else {
+  document.body.innerHTML = '<main id="unsupported" role="alert">Atualize o navegador ou o Android System WebView para jogar Paciência.</main>';
+}
 </script>
 </body>
 </html>

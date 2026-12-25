@@ -8,6 +8,20 @@ Abra [index.html](index.html) no navegador e mantenha a pasta `sounds` ao lado d
 
 Em **Novo jogo**, escolha **Fácil** para virar uma carta por vez ou **Difícil** para virar três. Em **Temas**, você pode trocar o visual e ativar o modo escuro durante a partida.
 
+O jogo requer um navegador ou Android System WebView com suporte a diálogos, eventos de ponteiro, animações e unidades CSS `cqw` e `dvh`. Em navegadores baseados no Chromium, use a versão 108 ou superior.
+
+## Testar o jogo
+
+Com Node.js 22 ou superior, execute na raiz do repositório
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node --test tests/game.test.cjs
+```
+
+Para usar um Chrome já instalado, defina `CHROME_BIN` com o caminho do executável e pule a instalação do Chromium.
+
 ## Gerar o APK de teste
 
 Use o JDK 17 ou superior e o Android SDK com a plataforma 36 e as ferramentas de compilação 35.0.0. Configure `ANDROID_HOME` com o caminho do SDK.
