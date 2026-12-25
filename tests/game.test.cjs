@@ -64,6 +64,19 @@ test('outra aba acompanha a partida e seu fechamento preserva o progresso', asyn
   assert.equal(await page.locator('#time').textContent(), '00:00');
 });
 
+test('o relógio conserva o tempo entre jogadas ao recarregar a página', async t => {
+  const page = await open(t);
+  await page.locator('.stock').tap();
+  const first = await saved(page, 1);
+  await page.waitForFunction(() => document.querySelector('#time').textContent !== '00:00');
+  await page.reload();
+  const restored = await saved(page, 1);
+  assert.ok(restored.elapsed >= 1000);
+  assert.equal(restored.revision, first.revision);
+  assert.deepEqual(restored.history, first.history);
+  assert.notEqual(await page.locator('#time').textContent(), '00:00');
+});
+
 test('uma aba desatualizada não substitui um novo jogo', async t => {
   const page = await open(t);
   const old = await page.context().newPage();
@@ -203,6 +216,30 @@ test('um clique sem ponteiro ativa o monte e permite escolher origem e destino',
   await page.locator('[data-id="0"]').dispatchEvent('click');
   await page.locator('[data-id="14"]').dispatchEvent('click');
   assert.equal((await saved(page, 2)).game.piles[7][1].id, 0);
+});
+
+test('uma coluna longa permite rolar sobre cartas sem jogada e mantém o rodapé abaixo', async t => {
+  const page = await open(t);
+  await page.setViewportSize({ width: 360, height: 540 });
+  await setColumns(page, [[12, 24, 10, 22, 8, 20, 6, 18, 4, 16, 2, 14, 0]]);
+  const last = page.locator('[data-id="0"]');
+  const footer = page.locator('footer');
+  const card = await last.boundingBox();
+  assert.ok(card.y + card.height <= (await footer.boundingBox()).y);
+  const session = await page.context().newCDPSession(page);
+  const x = card.x + card.width / 2;
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x, y: card.y - 10 }]
+  });
+  for (let dy = 30; dy <= 180; dy += 30) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{ x, y: card.y - 10 - dy }]
+    });
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => scrollY > 0);
+  assert.ok((await footer.boundingBox()).y < 540);
+  assert.equal(await page.locator('#moves').textContent(), '0 jogadas');
 });
 
 test('a navegação por Tab mantém a última carta acima do rodapé', async t => {

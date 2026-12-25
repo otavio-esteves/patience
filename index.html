@@ -198,6 +198,7 @@
   .stats .icon { width: 18px; height: 18px; opacity: .85 }
   .actions { justify-content: center; font-size: 14px }
   main { padding-bottom: var(--footer-height, 100px) }
+  .long-board footer { position: static; margin: auto }
   #board {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1219,9 +1220,8 @@ function render(animate = false, dealing = false) {
     }
   }
   const footerHeight = document.querySelector('footer').offsetHeight;
-  document.documentElement.style.setProperty('--footer-height', footerHeight + 'px');
   const { width, height, top: start } = slots[6].getBoundingClientRect();
-  const room = innerHeight - start - height - 18 - footerHeight;
+  const room = innerHeight - (start + scrollY) - height - 18 - footerHeight;
   const compact = matchMedia('(max-width: 720px)').matches;
   const faceStep = width * (compact ? .55 : .47);
   const backStep = width * (compact ? .34 : .22);
@@ -1229,6 +1229,10 @@ function render(animate = false, dealing = false) {
   const longest = Math.max(...columns.map(pile => game.piles[pile].slice(0, -1)
     .reduce((sum, card) => sum + (card.up ? faceStep : backStep), 0)));
   const scale = Math.max(.92, Math.min(1, room / longest));
+  // Quando a coluna não cabe, o rodapé acompanha a mesa na rolagem.
+  const longBoard = longest * scale > room;
+  document.documentElement.classList.toggle('long-board', longBoard);
+  document.documentElement.style.setProperty('--footer-height', (longBoard ? 0 : footerHeight) + 'px');
   let bottom = 0;
   for (const [pile, slot] of slots.entries()) {
     slot.querySelectorAll('.card').forEach(node => node.remove());
@@ -1244,6 +1248,9 @@ function render(animate = false, dealing = false) {
       if (pile !== stock && card.up && (pile >= 6 || i === cards.length - 1)) {
         node.tabIndex = 0;
         node.setAttribute('role', 'button');
+        if (longBoard && pile >= 6 && !destinations({ from: pile, index: i }).length) {
+          node.style.touchAction = 'pan-y';
+        }
       }
       slot.append(node);
       if (i < cards.length - 1 && pile >= 6) offset += scale * (card.up ? faceStep : backStep);
@@ -1615,7 +1622,11 @@ function startGame() {
     if (storedValue !== null) notify('A partida salva era inválida. Um novo jogo foi iniciado.');
     save();
   }
-  setInterval(updateClock, 1000);
+  setInterval(() => {
+    if (startedAt === null) return;
+    updateClock();
+    save(true);
+  }, 1000);
   window.addEventListener('resize', () => {
     if (!drag) {
       clearMarks();
