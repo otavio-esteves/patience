@@ -72,6 +72,47 @@
       repeating-linear-gradient(-32deg, #0000 0 2px, #00000005 2px 3px),
       radial-gradient(ellipse at 50% 36%, #18755b, #0b513f 75%, #093f35);
   }
+  :root[data-dark] { color-scheme: dark }
+  :root[data-dark], [data-dark] .preview {
+    --ink: #edf4f6;
+    --gold: #ffd777;
+    --table: #102a38;
+    --slot: #00000018;
+    --line: #d7f6ff38;
+    --symbol: #d7f6ff8c;
+    --paper: #233c4c;
+    --black: #ecf5ff;
+    --red: #ff7786;
+  }
+  :root[data-dark][data-theme="mar"], [data-dark] .preview[data-theme="mar"] {
+    --back: #234c70;
+    --art:
+      radial-gradient(ellipse 78% 26% at 72% 102%, #164267 99%, transparent 100%),
+      radial-gradient(ellipse 75% 30% at 23% 99%, #22638b 99%, transparent 100%),
+      radial-gradient(ellipse 85% 29% at 95% 89%, #317da3 99%, transparent 100%),
+      radial-gradient(circle at 59% 40%, #234c70 0 16cqw, transparent 16.6cqw),
+      radial-gradient(circle at 50% 46%, #ffe5a1 0 18cqw, transparent 18.6cqw);
+  }
+  :root[data-dark][data-theme="menta"], [data-dark] .preview[data-theme="menta"] {
+    --table: #132f2b;
+    --paper: #29433d;
+    --back: #17564e;
+  }
+  :root[data-dark][data-theme="classico"], [data-dark] .preview[data-theme="classico"] {
+    --table: #101e1d;
+    --paper: #303b3b;
+    --black: #f6edda;
+    --back: #193453;
+  }
+  [data-dark][data-theme="menta"] :is(body, footer), [data-dark] .preview[data-theme="menta"] {
+    background: radial-gradient(ellipse at 50% 12%, #20483f, var(--table));
+  }
+  [data-dark][data-theme="classico"] :is(body, footer), [data-dark] .preview[data-theme="classico"] {
+    background:
+      repeating-linear-gradient(32deg, #fff0 0 2px, #ffffff04 2px 3px),
+      repeating-linear-gradient(-32deg, #0000 0 2px, #00000005 2px 3px),
+      radial-gradient(ellipse at 50% 36%, #173932, var(--table));
+  }
   body, footer { background-attachment: fixed }
   body {
     margin: 0;
@@ -396,6 +437,48 @@
   .theme-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
   .theme-list button { flex-direction: column; padding: 4px 4px 10px; font-size: 14px }
   .theme-list button[aria-pressed="true"] { background: #e2f5eb; box-shadow: inset 0 0 0 2px #168461 }
+  #darkMode {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 6px;
+    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  #darkMode .switch {
+    width: 42px;
+    height: 24px;
+    margin-left: auto;
+    padding: 3px;
+    border-radius: 20px;
+    background: #84939b;
+  }
+  .switch::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: white;
+  }
+  #darkMode[aria-checked="true"] .switch { background: #49cca1 }
+  #darkMode[aria-checked="true"] .switch::before { transform: translateX(18px); background: #123b36 }
+  [data-dark] dialog { background: #1b272e; color: var(--ink) }
+  [data-dark] dialog::backdrop { background: #03091291 }
+  [data-dark] dialog button:enabled:hover { background: #ffffff12 }
+  [data-dark] :is(#closeThemes, #cancel) { color: #8be4c6 }
+  [data-dark] dialog button.primary { background: #8be4c6; color: #102e28 }
+  [data-dark] dialog button.primary:enabled:hover { background: #b4f6df }
+  [data-dark] .choices button { background: #23343c }
+  [data-dark] :is(.choices, .theme-list) button[aria-pressed="true"] {
+    background: #23463f;
+    box-shadow: inset 0 0 0 2px #6ce5bc;
+  }
+  [data-dark] .card { box-shadow: inset 0 0 0 1px #ffffff1c, 0 2px 4px #0005 }
+  [data-dark] .column .card:not(:last-child, .back) { box-shadow: inset 0 1px 0 #ffffff30, 0 2px 4px #0005 }
+  [data-dark] #notice { background: #273c48 }
+  [data-dark] #finish { background: #8be4c6; color: #102e28 }
   .preview {
     position: relative;
     width: 100%;
@@ -473,6 +556,11 @@
     .theme-list button { font-size: 12px }
   }
   @media (max-height: 510px) and (orientation: landscape) {
+    #themes { padding: 12px 16px }
+    #themes .actions { margin-bottom: 6px }
+    #darkMode { margin-top: 6px }
+    .preview { aspect-ratio: 1.5 }
+    .preview .card { width: 36%; left: 18% }
     #menu { padding: 14px 20px }
     .choices { margin: 10px 0 }
     .choices button { padding: 10px 6px }
@@ -537,6 +625,13 @@
     <button data-choice="menta"><span class="preview" data-theme="menta" aria-hidden="true"></span>Menta</button>
     <button data-choice="classico"><span class="preview" data-theme="classico" aria-hidden="true"></span>Clássico</button>
   </div>
+  <button id="darkMode" role="switch" aria-checked="false">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20.5 14A9 9 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/>
+    </svg>
+    Modo escuro
+    <span class="switch" aria-hidden="true"></span>
+  </button>
 </dialog>
 <dialog id="menu">
   <h2>Novo jogo</h2>
@@ -743,8 +838,14 @@ function save() {
   }
 }
 
+function setDarkMode(enabled) {
+  document.documentElement.toggleAttribute('data-dark', enabled);
+  byId('darkMode').setAttribute('aria-checked', enabled);
+}
+
 function restore() {
   try {
+    setDarkMode(localStorage.getItem('patience.dark') === 'true');
     const theme = localStorage.getItem('patience.theme');
     if (themeButtons.some(button => button.dataset.choice === theme)) {
       document.documentElement.dataset.theme = theme;
@@ -1122,6 +1223,13 @@ byId('openThemes').onclick = () => {
   themes.showModal();
 };
 byId('closeThemes').onclick = () => themes.close();
+byId('darkMode').onclick = () => {
+  const enabled = !document.documentElement.hasAttribute('data-dark');
+  setDarkMode(enabled);
+  try {
+    localStorage.setItem('patience.dark', String(enabled));
+  } catch {}
+};
 byId('finish').onclick = async () => {
   if (!canFinish() || finishing) return;
   finishing = true;
