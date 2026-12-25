@@ -309,9 +309,23 @@
     flex: 1;
     flex-direction: column;
     gap: 4px;
-    padding: 14px 6px;
+    padding: 18px 6px 14px;
     background: #eef4f3;
   }
+  .choices .card {
+    position: relative;
+    width: min(74px, 56%);
+    height: auto;
+    aspect-ratio: 1 / 1.4;
+    margin-bottom: 9px;
+    border-radius: 8px;
+    box-shadow: 0 2px 0 #173c3026, 0 3px 7px #173c3014;
+    pointer-events: none;
+  }
+  .choices button:first-child .card { transform: rotate(-6deg) }
+  .choices button:last-child .card { transform: rotate(6deg) }
+  .choices .card .rank { font-size: 35cqw }
+  .choices .card .suit { font-size: 76cqw; top: 63% }
   .choices small { font-size: 12px; font-weight: 400 }
   .choices button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #135548; background: #dcf6e8 }
   dialog .actions { justify-content: space-between }
@@ -398,6 +412,10 @@
     .theme-list button { font-size: 12px }
   }
   @media (max-height: 510px) and (orientation: landscape) {
+    #menu { padding: 14px 20px }
+    .choices { margin: 10px 0 }
+    .choices button { padding: 10px 6px }
+    .choices .card { width: 50px; margin-bottom: 4px }
     header, main, footer { max-width: 120dvh }
     header { padding: 4px 0 10px; font-size: 13px }
     .stats { gap: 14px; font-size: 13px }
@@ -462,8 +480,8 @@
 <dialog id="menu">
   <h2>Novo jogo</h2>
   <div class="choices">
-    <button data-draw="1">Fácil <small>1 carta por vez</small></button>
-    <button data-draw="3">Difícil <small>3 cartas por vez</small></button>
+    <button data-draw="1" data-suit="1">Fácil <small>1 carta por vez</small></button>
+    <button data-draw="3" data-suit="0">Difícil <small>3 cartas por vez</small></button>
   </div>
   <div class="actions">
     <button id="cancel">Cancelar</button>
@@ -1053,7 +1071,12 @@ const choices = [...menu.querySelectorAll('[data-draw]')];
 function choose(draw) {
   for (const button of choices) button.setAttribute('aria-pressed', Number(button.dataset.draw) === draw);
 }
-for (const button of choices) button.onclick = () => choose(Number(button.dataset.draw));
+for (const button of choices) {
+  const king = cardNode({ rank: 13, suit: Number(button.dataset.suit), up: true }, 0, 'mar');
+  king.setAttribute('aria-hidden', 'true');
+  button.prepend(king);
+  button.onclick = () => choose(Number(button.dataset.draw));
+}
 byId('mode').onclick = byId('new').onclick = () => {
   if (finishing || drag) return;
   choose(game.draw);
