@@ -1,0 +1,9 @@
+<resources>
+    <color name="table">#168461</color>
+    <color name="system_bars">#102A38</color>
+    <style name="Patience" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/table</item>
+        <item name="android:statusBarColor">@color/system_bars</item>
+        <item name="android:navigationBarColor">@color/system_bars</item>
+    </style>
+</resources>
