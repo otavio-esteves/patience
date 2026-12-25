@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="mar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,15 +8,70 @@
   * { box-sizing: border-box }
   :root {
     color-scheme: light;
-    --ink: #fff;
-    --gold: #ffda68;
     --gap: clamp(5px, 1.45vw, 18px);
     --radius: clamp(5px, .9vw, 12px);
     --inset: clamp(9px, 3vw, 44px);
     font-family: system-ui, sans-serif;
     color: var(--ink);
-    background: #168461;
+    background: var(--table);
   }
+  [data-theme="mar"] {
+    --ink: #fff;
+    --gold: #ffda68;
+    --table: #168461;
+    --slot: #0c705534;
+    --line: #ffffff35;
+    --symbol: #ffffff70;
+    --paper: white;
+    --black: #23324a;
+    --red: #ed4053;
+    --back: #67d0db;
+    --art:
+      radial-gradient(ellipse 78% 26% at 72% 102%, #236dba 99%, transparent 100%),
+      radial-gradient(ellipse 75% 30% at 23% 99%, #318fcd 99%, transparent 100%),
+      radial-gradient(ellipse 85% 29% at 95% 89%, #4db4db 99%, transparent 100%),
+      radial-gradient(circle at 50% 46%, #ffdf70 0 18cqw, transparent 18.6cqw);
+  }
+  [data-theme="menta"] {
+    --ink: #123f38;
+    --gold: #b35c0f;
+    --table: #c0e4d1;
+    --slot: #306b5210;
+    --line: #306b5227;
+    --symbol: #39705c80;
+    --paper: #fffefa;
+    --black: #192c35;
+    --red: #d63c46;
+    --back: #176656;
+    --art:
+      repeating-linear-gradient(45deg, transparent 0 5cqw, #adebd52e 5cqw 6cqw),
+      repeating-linear-gradient(-45deg, transparent 0 5cqw, #adebd52e 5cqw 6cqw);
+  }
+  [data-theme="classico"] {
+    --ink: #fcf7e9;
+    --gold: #f5cf79;
+    --table: #0b513f;
+    --slot: #092c242b;
+    --line: #ffffff38;
+    --symbol: #c5e5d880;
+    --paper: #fffcf3;
+    --black: #192c35;
+    --red: #c42b32;
+    --back: #204872;
+    --art:
+      repeating-linear-gradient(45deg, transparent 0 4cqw, #f5f3dc66 4cqw 5cqw),
+      repeating-linear-gradient(-45deg, transparent 0 4cqw, #f5f3dc66 4cqw 5cqw);
+  }
+  [data-theme="menta"] body, [data-theme="menta"].preview, [data-theme="menta"] footer {
+    background: radial-gradient(ellipse at 50% 12%, #e1f5e7, #b3ddc8);
+  }
+  [data-theme="classico"] body, [data-theme="classico"].preview, [data-theme="classico"] footer {
+    background:
+      repeating-linear-gradient(32deg, #fff0 0 2px, #ffffff04 2px 3px),
+      repeating-linear-gradient(-32deg, #0000 0 2px, #00000005 2px 3px),
+      radial-gradient(ellipse at 50% 36%, #18755b, #0b513f 75%, #093f35);
+  }
+  body, footer { background-attachment: fixed }
   body {
     margin: 0;
     min-height: 100dvh;
@@ -74,7 +129,7 @@
     left: 0;
     width: 100%;
     padding: 14px 0 max(18px, env(safe-area-inset-bottom));
-    background: #168461;
+    background-color: var(--table);
     z-index: 110;
   }
   footer button {
@@ -108,11 +163,11 @@
     min-height: 0;
     align-self: start;
     border-radius: var(--radius);
-    background: #0c705534;
-    box-shadow: inset 0 0 0 2px #ffffff35;
+    background: var(--slot);
+    box-shadow: inset 0 0 0 2px var(--line);
     display: grid;
     place-items: center;
-    color: #ffffff70;
+    color: var(--symbol);
     font: min(7vw, 58px, 6vh) Arial, sans-serif;
   }
   .pile .icon { width: 38%; height: auto; stroke-width: 1.6 }
@@ -126,15 +181,15 @@
     width: 100%;
     height: 100%;
     border-radius: var(--radius);
-    background: white;
+    background: var(--paper);
     box-shadow: 0 2px 0 #0b543c50, 0 3px 4px #0c503a20;
-    color: #23324a;
+    color: var(--black);
     container-type: inline-size;
     cursor: grab;
     touch-action: none;
     overflow: hidden;
   }
-  .red { color: #ed4053 }
+  .red { color: var(--red) }
   .rank {
     position: absolute;
     top: 4%;
@@ -167,7 +222,7 @@
   }
   .back {
     touch-action: pan-y;
-    background: white;
+    background: var(--paper);
     cursor: default;
   }
   .cover { position: absolute; inset: 0; pointer-events: none }
@@ -176,18 +231,35 @@
     position: absolute;
     inset: 5cqw;
     border-radius: 7cqw;
-    background: #67d0db;
+    background: var(--art), var(--back);
   }
-  .back::after {
+  :is([data-theme="menta"] #board, .preview[data-theme="menta"]) .back { background: var(--back) }
+  :is([data-theme="menta"] #board, .preview[data-theme="menta"]) .back::before { border: 1px solid #b9e8d5a6 }
+  :is([data-theme="menta"] #board, .preview[data-theme="menta"]) .back::after {
+    content: "✦";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #c4ebda;
+    font: 37cqw/1 Georgia, serif;
+  }
+  :is([data-theme="classico"] #board, .preview[data-theme="classico"]) .back::before {
+    border: 1px solid #193e6e;
+    border-radius: 4cqw;
+    box-shadow: inset 0 0 0 1px #f8f1dd;
+  }
+  :is([data-theme="classico"] #board, .preview[data-theme="classico"]) .back::after {
     content: "";
     position: absolute;
-    inset: 5cqw;
-    border-radius: 7cqw;
-    background:
-      radial-gradient(ellipse 78% 26% at 72% 102%, #236dba 99%, transparent 100%),
-      radial-gradient(ellipse 75% 30% at 23% 99%, #318fcd 99%, transparent 100%),
-      radial-gradient(ellipse 85% 29% at 95% 89%, #4db4db 99%, transparent 100%),
-      radial-gradient(circle at 50% 46%, #ffdf70 0 18cqw, transparent 18.6cqw);
+    inset: 0;
+    margin: auto;
+    width: 25cqw;
+    height: 25cqw;
+    transform: rotate(45deg);
+    background: var(--back);
+    border: 1px solid var(--paper);
+    box-shadow: inset 0 0 0 3cqw var(--back), inset 0 0 0 4cqw var(--paper);
   }
   .stock, .stock .card { cursor: pointer; touch-action: none }
   .dragging { z-index: 100; pointer-events: none; box-shadow: 0 9px 16px #0a493b44; cursor: grabbing }
@@ -243,6 +315,61 @@
   .choices small { font-size: 12px; font-weight: 400 }
   .choices button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #135548; background: #dcf6e8 }
   dialog .actions { justify-content: space-between }
+  #themes { width: min(440px, 94%); padding: 20px }
+  #themes .actions { margin-bottom: 14px }
+  #closeThemes { padding: 0 4px; color: #146a50 }
+  .theme-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  .theme-list button { flex-direction: column; padding: 4px 4px 10px; font-size: 14px }
+  .theme-list button[aria-pressed="true"] { background: #e2f5eb; box-shadow: inset 0 0 0 2px #168461 }
+  .preview {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.2;
+    border-radius: 9px;
+    background: var(--table);
+    --radius: 4px;
+  }
+  .preview .card {
+    width: 41%;
+    height: auto;
+    top: 50%;
+    left: 14%;
+    aspect-ratio: 1 / 1.4;
+    transform: translateY(-50%) rotate(-10deg);
+    pointer-events: none;
+  }
+  .preview .card + .card { left: 45%; transform: translateY(-50%) rotate(9deg) }
+  [data-theme="menta"] #board .rank, .preview[data-theme="menta"] .rank {
+    font-size: 30cqw;
+    color: inherit;
+  }
+  [data-theme="menta"] #board .suit, .preview[data-theme="menta"] .suit {
+    font-family: Georgia, serif;
+  }
+  .classic-face .rank { font: bold 26cqw/1 Georgia, serif; left: 5% }
+  .classic-face .rank.ten { font-size: 23cqw; left: 3% }
+  .classic-face .suit { font: 23cqw/1 Georgia, serif; top: 31%; left: 14% }
+  .classic-face .pip {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font: 27cqw/1 Georgia, serif;
+  }
+  .classic-face .inverted { transform: translate(-50%, -50%) rotate(180deg) }
+  .classic-face .ace { font-size: 62cqw }
+  .classic-face .court {
+    position: absolute;
+    inset: 18% 28%;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    border: 1px solid currentColor;
+    font: bold 36cqw/1 Georgia, serif;
+  }
+  .classic-face .court span { font: 28cqw/1 Georgia, serif }
+  .classic-face .mirror { inset: auto 5% 4% auto; transform: rotate(180deg) }
+  .column .classic-face:not(:last-child) .suit { font-size: 25cqw }
+  .column .classic-face:not(:last-child) :is(.mirror, .pip, .court),
+  .waste .classic-face:not(:last-child) :is(.mirror, .pip, .court) { display: none }
   @media (max-width: 720px) {
     header { font-size: 14px; padding-bottom: clamp(22px, 5vh, 42px) }
     .stats { gap: 18px; font-size: 14px }
@@ -253,12 +380,22 @@
     .column .card:not(:last-child) .suit { font-size: 32cqw }
     .pile { aspect-ratio: 1 / 1.54 }
     footer button { font-size: 13px }
+    .classic-face .rank { font-size: 33cqw }
+    .classic-face .rank.ten { font-size: 29cqw }
+    .classic-face .mirror, .classic-face .suit { display: none }
+    .classic-face .court { inset: 31% 18% 12% }
+    .classic-face .pip { margin-top: 8% }
+    .classic-face .ace { margin-top: 15% }
+    .column .classic-face:not(:last-child) .suit, .waste .classic-face:not(:last-child) .suit { display: block }
   }
   @media (max-width: 365px) {
     .stats { gap: 11px; font-size: 13px }
     .stats span { gap: 4px }
     #mode { padding: 0; gap: 3px; font-size: 13px }
     #sound { width: 38px }
+    #themes { padding: 14px }
+    .theme-list { gap: 4px }
+    .theme-list button { font-size: 12px }
   }
   @media (max-height: 510px) and (orientation: landscape) {
     header, main, footer { max-width: 120dvh }
@@ -296,6 +433,13 @@
 <footer class="actions">
     <button id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>Desfazer</button>
     <button id="hint" title="Dica (H)" aria-label="Dica"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zM10 21h4"/></svg>Dica</button>
+    <button id="openThemes" aria-haspopup="dialog">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c2 0 3-1 3-3a9 9 0 0 0-9-9z"/>
+        <path d="M7 11h.1M10 7h.1M15 7h.1M17 11h.1" stroke-width="3"/>
+      </svg>
+      Temas
+    </button>
     <button id="new" aria-haspopup="dialog">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-1 4-3m4-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/>
@@ -304,6 +448,17 @@
     </button>
 </footer>
 <div id="notice" role="status" hidden></div>
+<dialog id="themes" aria-labelledby="themesTitle">
+  <div class="actions">
+    <h2 id="themesTitle">Temas</h2>
+    <button id="closeThemes">Fechar</button>
+  </div>
+  <div class="theme-list">
+    <button data-choice="mar"><span class="preview" data-theme="mar" aria-hidden="true"></span>Mar</button>
+    <button data-choice="menta"><span class="preview" data-theme="menta" aria-hidden="true"></span>Menta</button>
+    <button data-choice="classico"><span class="preview" data-theme="classico" aria-hidden="true"></span>Clássico</button>
+  </div>
+</dialog>
 <dialog id="menu">
   <h2>Novo jogo</h2>
   <div class="choices">
@@ -337,6 +492,8 @@ const storageKey = 'patience.v1';
 const byId = id => document.getElementById(id);
 const board = byId('board');
 const menu = byId('menu');
+const themes = byId('themes');
+const themeButtons = [...themes.querySelectorAll('[data-choice]')];
 const victory = byId('victory');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let game;
@@ -509,6 +666,10 @@ function save() {
 
 function restore() {
   try {
+    const theme = localStorage.getItem('patience.theme');
+    if (themeButtons.some(button => button.dataset.choice === theme)) {
+      document.documentElement.dataset.theme = theme;
+    }
     soundButton.setAttribute('aria-pressed', localStorage.getItem('patience.sound') !== 'false');
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved?.game?.piles?.length !== 13 || saved.game.piles.flat().length !== 52) return;
@@ -535,17 +696,43 @@ const slots = Array.from({ length: 13 }, (_, pile) => {
   return slot;
 });
 
-function cardNode(card, index) {
+const pipLayouts = [
+  [], [[50, 50]], [[50, 22], [50, 78]], [[50, 22], [50, 50], [50, 78]],
+  [[34, 22], [66, 22], [34, 78], [66, 78]]
+];
+pipLayouts[5] = [...pipLayouts[4], [50, 50]];
+pipLayouts[6] = [...pipLayouts[4], [34, 50], [66, 50]];
+pipLayouts[7] = [...pipLayouts[6], [50, 36]];
+pipLayouts[8] = [...pipLayouts[7], [50, 64]];
+pipLayouts[9] = [...pipLayouts[4], [34, 41], [66, 41], [34, 59], [66, 59], [50, 50]];
+pipLayouts[10] = [...pipLayouts[9].slice(0, 8), [50, 31], [50, 69]];
+
+function classicFace(rank, suit) {
+  if (rank > 10) return '<span class="court">' + ranks[rank] + '<span>' + suit + '</span></span>';
+  return pipLayouts[rank].map(([x, y]) => {
+    const style = rank === 1 ? 'ace' : y > 50 ? 'inverted' : '';
+    return '<span class="pip ' + style + '" style="left:' + x + '%;top:' + y + '%">' + suit + '</span>';
+  }).join('');
+}
+
+function cardNode(card, index, theme = document.documentElement.dataset.theme) {
   const node = document.createElement('div');
   node.className = 'card' + (card.up ? (card.suit % 2 ? ' red' : '') : ' back');
-  node.dataset.id = card.id;
-  node.dataset.index = index;
+  if (card.id !== undefined) {
+    node.dataset.id = card.id;
+    node.dataset.index = index;
+  }
   if (!card.up) return node;
   const suit = suits[card.suit];
   const rank = ranks[card.rank];
   const rankClass = card.rank === 10 ? 'rank ten' : 'rank';
   node.innerHTML = '<span class="' + rankClass + '">' + rank + '</span>' +
     '<span class="suit">' + suit + '</span>';
+  if (theme === 'classico') {
+    node.classList.add('classic-face');
+    node.innerHTML += classicFace(card.rank, suit) +
+      '<span class="' + rankClass + ' mirror">' + rank + '</span>';
+  }
   node.setAttribute('aria-label', rank + ' de ' + names[card.suit]);
   return node;
 }
@@ -813,7 +1000,7 @@ board.addEventListener('keydown', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (menu.open || victory.open || drag) return;
+  if (menu.open || themes.open || victory.open || drag) return;
   if (event.key === 'Escape') clearMarks();
   if (event.key.toLowerCase() === 'h') hint();
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -824,6 +1011,30 @@ document.addEventListener('keydown', event => {
 
 byId('undo').onclick = undo;
 byId('hint').onclick = hint;
+for (const button of themeButtons) {
+  const theme = button.dataset.choice;
+  const preview = button.querySelector('.preview');
+  preview.append(cardNode({ up: false }, 0, theme), cardNode({ rank: 1, suit: 1, up: true }, 1, theme));
+  button.onclick = () => {
+    themes.close();
+    if (theme === document.documentElement.dataset.theme) return;
+    document.documentElement.dataset.theme = theme;
+    clearMarks();
+    render();
+    try {
+      localStorage.setItem('patience.theme', theme);
+    } catch {}
+  };
+}
+byId('openThemes').onclick = () => {
+  if (finishing || drag) return;
+  const current = document.documentElement.dataset.theme;
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', button.dataset.choice === current);
+  }
+  themes.showModal();
+};
+byId('closeThemes').onclick = () => themes.close();
 byId('finish').onclick = async () => {
   if (!canFinish() || finishing) return;
   finishing = true;
