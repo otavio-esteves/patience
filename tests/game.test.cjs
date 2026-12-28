@@ -228,6 +228,29 @@ test('um destino inválido pelo teclado não move a carta do destino', async t =
   assert.equal(await page.locator('#board :focus').getAttribute('data-id'), '13');
 });
 
+test('desfazer a primeira compra devolve o foco ao monte', async t => {
+  const page = await open(t);
+  await page.locator('.stock').tap();
+  await page.locator('.waste .card').focus();
+  await page.keyboard.press('Control+z');
+  assert.ok(await page.locator('.stock:focus').isVisible());
+  await page.keyboard.press('Enter');
+  assert.equal((await saved(page, 1)).game.piles[1].length, 1);
+});
+
+test('a dica evita devolver a dama ao rei anterior mesmo depois de recarregar', async t => {
+  const page = await open(t);
+  await setColumns(page, [[12], [38, 24]]);
+  await page.locator('#hint').tap();
+  assert.ok(await page.locator('[data-id="24"].marked').isVisible());
+  await page.locator('[data-id="24"]').tap();
+  await saved(page, 1);
+  await page.reload();
+  await page.locator('#hint').tap();
+  assert.ok(await page.locator('.stock.target').isVisible());
+  assert.match(await page.locator('#notice').textContent(), /Vire a próxima carta/);
+});
+
 test('deslizar sobre o monte não compra cartas e cada toque compra uma só', async t => {
   const page = await open(t);
   const stock = page.locator('.stock');

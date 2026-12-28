@@ -1318,7 +1318,8 @@ function render(animate = false, dealing = false) {
   updateClock();
   if (focusedPile && (!focused.isConnected || focused.tabIndex < 0)) {
     const sameCard = focusedId && board.querySelector('.card[data-id="' + focusedId + '"][tabindex="0"]');
-    const next = sameCard || focusedPile.querySelector('.card:last-child[tabindex="0"]') || focusedPile;
+    const next = sameCard || focusedPile.querySelector('.card:last-child[tabindex="0"]') ||
+      (focusedPile.tabIndex === 0 ? focusedPile : slots[stock]);
     next.focus();
   }
 }
@@ -1347,6 +1348,7 @@ function hint() {
   if (won() || finishing || drag) return;
   clearMarks();
   const options = [];
+  const previous = history[history.length - 1];
   for (const from of [waste, ...columns]) {
     const cards = game.piles[from];
     cards.forEach((card, index) => {
@@ -1355,6 +1357,9 @@ function hint() {
       for (const to of destinations(source)) {
         const reveals = index > 0 && !cards[index - 1].up;
         if (to >= 6 && !topCard(to) && index === 0 && from !== waste) continue;
+        // Evita devolver ao lugar anterior a mesma sequência que acabou de ser movida.
+        if (previous && previous.piles[to][game.piles[to].length]?.id === card.id &&
+            previous.piles[from].length === index) continue;
         const priority = reveals ? 4 : to < 6 ? 3 : from === waste ? 2 : 1;
         options.push({ source, to, priority });
       }
