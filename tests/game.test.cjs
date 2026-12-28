@@ -49,6 +49,83 @@ async function setColumns(page, columns) {
   await page.reload();
 }
 
+async function nearVictory(page, draw, seconds, moves) {
+  await page.evaluate(({ draw, seconds, moves }) => {
+    const data = JSON.parse(localStorage.getItem('patience.v1'));
+    const cards = data.game.piles.flat().sort((a, b) => a.id - b.id);
+    const piles = Array.from({ length: 13 }, () => []);
+    for (const card of cards) {
+      card.up = true;
+      piles[card.rank === 13 ? 6 + card.suit : 2 + card.suit].push(card);
+    }
+    data.game = { piles, draw, moves: moves - 4 };
+    data.elapsed = seconds * 1000;
+    data.history = [];
+    localStorage.setItem('patience.v1', JSON.stringify(data));
+  }, { draw, seconds, moves });
+  await page.reload();
+}
+
+test('recordes de tempo e jogadas são independentes, persistem e respeitam o modo', async t => {
+  const page = await open(t, () => { performance.now = () => 0; });
+  const message = page.locator('#recordMessage');
+  for (const [seconds, moves, expected] of [
+    [90, 120, 'Novos recordes de tempo e de jogadas!'],
+    [80, 130, 'Novo recorde de tempo!'],
+    [95, 110, 'Novo recorde de jogadas!'],
+    [80, 110, null],
+    [100, 140, null]
+  ]) {
+    await nearVictory(page, 1, seconds, moves);
+    await page.locator('#finish').tap();
+    await saved(page, moves);
+    assert.equal(await message.isVisible(), Boolean(expected));
+    if (expected) assert.equal(await message.textContent(), expected);
+  }
+  await page.locator('#again').tap();
+  assert.equal(await page.locator('#records').textContent(), 'Recordes · 01:20 · 110 jogadas');
+  await page.locator('[data-draw="3"]').tap();
+  assert.ok(await page.locator('#records').isHidden());
+  await page.locator('#cancel').tap();
+  await nearVictory(page, 3, 150, 180);
+  await page.locator('#finish').tap();
+  assert.equal(await message.textContent(), 'Novos recordes de tempo e de jogadas!');
+  await page.locator('#review').tap();
+  await page.locator('#undo').tap();
+  await page.locator('[data-id="51"]').tap();
+  assert.ok(await page.locator('#victory').isVisible());
+  assert.ok(await message.isHidden());
+  await page.reload();
+  await page.locator('#new').tap();
+  assert.equal(await page.locator('#records').textContent(), 'Recordes · 02:30 · 180 jogadas');
+  await page.locator('[data-draw="1"]').tap();
+  assert.equal(await page.locator('#records').textContent(), 'Recordes · 01:20 · 110 jogadas');
+});
+
+test('uma falha ao salvar os recordes avisa na vitória e permite gravá-los na próxima', async t => {
+  const page = await open(t, () => { performance.now = () => 0; });
+  await nearVictory(page, 1, 90, 120);
+  await page.evaluate(() => {
+    window.writeRecord = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('patience.records.')) throw new DOMException('Quota', 'QuotaExceededError');
+      window.writeRecord.call(this, key, value);
+    };
+  });
+  await page.locator('#finish').tap();
+  assert.ok(await page.locator('#recordError').isVisible());
+  await saved(page, 120);
+  await page.locator('#review').tap();
+  await page.locator('#undo').tap();
+  await saved(page, 119);
+  await page.evaluate(() => { Storage.prototype.setItem = window.writeRecord; });
+  await page.locator('[data-id="51"]').tap();
+  assert.ok(await page.locator('#recordMessage').isHidden());
+  assert.ok(await page.locator('#recordError').isHidden());
+  await page.locator('#again').tap();
+  assert.equal(await page.locator('#records').textContent(), 'Recordes · 01:30 · 120 jogadas');
+});
+
 test('outra aba acompanha a partida e seu fechamento preserva o progresso', async t => {
   const page = await open(t);
   const other = await page.context().newPage();

@@ -8,6 +8,8 @@ Abra [index.html](index.html) no navegador e mantenha a pasta `sounds` ao lado d
 
 Em **Novo jogo**, escolha **Fácil** para virar uma carta por vez ou **Difícil** para virar três. Em **Temas**, você pode trocar o visual e ativar o modo escuro durante a partida.
 
+O menu **Novo jogo** mostra o melhor tempo e o menor número de jogadas de cada dificuldade. A primeira vitória estabelece os dois recordes. Ao vencer, o jogo avisa quais você superou. O tempo é comparado em segundos e os recordes ficam salvos no dispositivo.
+
 O jogo requer um navegador ou Android System WebView com suporte a diálogos, eventos de ponteiro, animações e unidades CSS `cqw` e `dvh`. Em navegadores baseados no Chromium, use a versão 108 ou superior.
 
 ## Testar o jogo

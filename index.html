@@ -439,6 +439,16 @@
   }
   #victory h2 { margin-top: 18px; font-size: 28px }
   #result { margin: 6px 16px 20px; font-variant-numeric: tabular-nums; text-wrap: balance }
+  #records, #recordMessage, #recordError {
+    margin: 0 0 16px;
+    text-align: center;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-wrap: balance;
+  }
+  #recordMessage { color: #107458; font-weight: 700 }
+  #recordError { color: #a12c32 }
+  #victory p:not([hidden]) + p:not([hidden]) { margin-top: -10px }
   #victory .actions { margin: 0 20px }
   #celebration {
     position: relative;
@@ -564,6 +574,8 @@
   [data-dark] :is(#closeThemes, #cancel) { color: #8be4c6 }
   [data-dark] dialog button.primary { background: #8be4c6; color: #102e28 }
   [data-dark] dialog button.primary:enabled:hover { background: #b4f6df }
+  [data-dark] #recordMessage { color: #8be4c6 }
+  [data-dark] #recordError { color: #ff9da9 }
   [data-dark] .choices button { background: #23343c }
   [data-dark] :is(.choices, .theme-list) button[aria-pressed="true"] {
     background: #23463f;
@@ -664,6 +676,7 @@
     header, main, footer { max-width: 120dvh }
     header { padding: 4px 0 10px; font-size: 13px }
     #saveStatus { margin-bottom: 0 }
+    #records, #recordMessage, #recordError { margin-bottom: 8px }
     .stats { gap: 14px; font-size: 13px }
     #board { row-gap: 12px }
     .pile { aspect-ratio: 1 / 1.35 }
@@ -677,7 +690,8 @@
     #victory { padding-bottom: 12px }
     #victory h2 { margin-top: 10px; font-size: 24px }
     #result { margin: 4px 12px 12px }
-    #celebration { height: 120px }
+    #victory p:not([hidden]) + p:not([hidden]) { margin-top: 0 }
+    #celebration { height: 104px }
     #celebration .card { width: 50px; bottom: 16px }
     #menu { padding: 10px 20px }
     .choices { margin: 6px 0 }
@@ -742,12 +756,13 @@
     <span class="switch" aria-hidden="true"></span>
   </button>
 </dialog>
-<dialog id="menu" closedby="any">
-  <h2>Novo jogo</h2>
+<dialog id="menu" closedby="any" aria-labelledby="menuTitle">
+  <h2 id="menuTitle">Novo jogo</h2>
   <div class="choices">
     <button data-draw="1" data-suit="1">Fácil <small>1 carta por vez</small></button>
     <button data-draw="3" data-suit="0">Difícil <small>3 cartas por vez</small></button>
   </div>
+  <p id="records" role="status" hidden></p>
   <button id="shuffle" role="switch" aria-checked="false" hidden>
     Embaralhar ao recolher
     <span class="switch" aria-hidden="true"></span>
@@ -761,6 +776,8 @@
   <div id="celebration" aria-hidden="true"></div>
   <h2 id="victoryTitle">Parabéns!</h2>
   <p id="result"></p>
+  <p id="recordMessage" hidden></p>
+  <p id="recordError" hidden>Não foi possível salvar os recordes neste dispositivo.</p>
   <div class="actions">
     <button id="review">Ver mesa</button>
     <button id="again" class="primary">Novo jogo</button>
@@ -798,6 +815,7 @@ let revision = 0;
 let pendingSave = null;
 let saveTimer;
 let saveFailed = false;
+const records = {};
 
 const soundButton = byId('sound');
 const effects = {};
@@ -955,16 +973,64 @@ function currentTime() {
   return elapsed + (startedAt === null ? 0 : performance.now() - startedAt);
 }
 
-function updateClock() {
-  const seconds = Math.floor(currentTime() / 1000);
-  byId('time').textContent = [Math.floor(seconds / 60), seconds % 60]
+function formatTime(seconds) {
+  return [Math.floor(seconds / 60), seconds % 60]
     .map(value => String(value).padStart(2, '0')).join(':');
+}
+
+function formatMoves(moves) {
+  return moves + (moves === 1 ? ' jogada' : ' jogadas');
+}
+
+function updateClock() {
+  byId('time').textContent = formatTime(Math.floor(currentTime() / 1000));
 }
 
 function pauseClock() {
   elapsed = currentTime();
   startedAt = null;
   updateClock();
+}
+
+function readRecords(draw) {
+  const best = records[draw] ??= { seconds: Infinity, moves: Infinity, unsaved: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem('patience.records.' + draw));
+    if (Number.isSafeInteger(saved?.seconds) && saved.seconds >= 0) {
+      best.seconds = Math.min(best.seconds, saved.seconds);
+    }
+    if (Number.isSafeInteger(saved?.moves) && saved.moves > 0) {
+      best.moves = Math.min(best.moves, saved.moves);
+    }
+  } catch (error) {
+    // Mantém os recordes da sessão se o armazenamento estiver indisponível.
+  }
+  return best;
+}
+
+function recordVictory() {
+  const best = readRecords(game.draw);
+  const seconds = Math.floor(elapsed / 1000);
+  const faster = seconds < best.seconds;
+  const fewer = game.moves < best.moves;
+  const message = byId('recordMessage');
+  message.hidden = !faster && !fewer;
+  if (!message.hidden) {
+    message.textContent = faster && fewer ? 'Novos recordes de tempo e de jogadas!' :
+      faster ? 'Novo recorde de tempo!' : 'Novo recorde de jogadas!';
+  }
+  byId('recordError').hidden = true;
+  if (message.hidden && !best.unsaved) return;
+  best.seconds = Math.min(best.seconds, seconds);
+  best.moves = Math.min(best.moves, game.moves);
+  try {
+    localStorage.setItem('patience.records.' + game.draw,
+      JSON.stringify({ seconds: best.seconds, moves: best.moves }));
+    best.unsaved = false;
+  } catch (error) {
+    best.unsaved = true;
+    byId('recordError').hidden = false;
+  }
 }
 
 function validGame(state) {
@@ -1182,6 +1248,9 @@ function cardNode(card, index, theme = document.documentElement.dataset.theme) {
 }
 
 function celebrate() {
+  recordVictory();
+  const description = ['result', 'recordMessage', 'recordError'].filter(id => !byId(id).hidden);
+  victory.setAttribute('aria-describedby', description.join(' '));
   const art = byId('celebration');
   art.replaceChildren();
   const colors = ['var(--gold)', '#ff8b8b', '#67d0db', 'var(--paper)'];
@@ -1311,7 +1380,7 @@ function render(animate = false, dealing = false) {
     }
   }
   byId('mode').firstElementChild.textContent = game.draw === 1 ? 'Fácil' : 'Difícil';
-  byId('moves').textContent = game.moves + (game.moves === 1 ? ' jogada' : ' jogadas');
+  byId('moves').textContent = formatMoves(game.moves);
   byId('undo').disabled = !history.length || finishing;
   byId('hint').disabled = won() || finishing;
   byId('finish').hidden = !canFinish() || finishing;
@@ -1616,6 +1685,12 @@ shuffleSwitch.onclick = () => {
 function choose(draw) {
   for (const button of choices) button.setAttribute('aria-pressed', Number(button.dataset.draw) === draw);
   shuffleSwitch.hidden = draw !== 3;
+  const best = readRecords(draw);
+  const scores = [];
+  if (Number.isFinite(best.seconds)) scores.push(formatTime(best.seconds));
+  if (Number.isFinite(best.moves)) scores.push(formatMoves(best.moves));
+  byId('records').hidden = !scores.length;
+  byId('records').textContent = 'Recordes · ' + scores.join(' · ');
 }
 for (const button of choices) {
   const king = cardNode({ rank: 13, suit: Number(button.dataset.suit), up: true }, 0, 'mar');
