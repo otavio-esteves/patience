@@ -64,6 +64,45 @@ test('outra aba acompanha a partida e seu fechamento preserva o progresso', asyn
   assert.equal(await page.locator('#time').textContent(), '00:00');
 });
 
+test('fechar a aba salva a jogada mesmo com a gravação aguardando o bloqueio', async t => {
+  const page = await open(t);
+  const other = await page.context().newPage();
+  await other.goto(url);
+  await other.evaluate(() => {
+    navigator.locks.request('patience.v1', () => new Promise(resolve => {
+      window.releaseSave = resolve;
+    }));
+  });
+  await other.waitForFunction(() => window.releaseSave);
+  await page.locator('.stock').tap();
+  await page.locator('#saveStatus').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#moves').textContent(), '1 jogada');
+  await page.close();
+  await other.evaluate(() => window.releaseSave());
+  const restored = await saved(other, 1);
+  assert.equal(restored.history.length, 1);
+  await other.reload();
+  assert.equal(await other.locator('#moves').textContent(), '1 jogada');
+});
+
+test('a falha de gravação não apaga a dica e o relógio recupera a jogada', async t => {
+  const page = await open(t);
+  await setColumns(page, [[0], [14]]);
+  await page.evaluate(() => {
+    window.writeSave = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new DOMException('Quota', 'QuotaExceededError'); };
+  });
+  await page.locator('.stock').tap();
+  await page.locator('#saveStatus').waitFor({ state: 'visible' });
+  await page.locator('#hint').tap();
+  await page.waitForFunction(() => document.querySelector('#time').textContent !== '00:00');
+  assert.match(await page.locator('#notice').textContent(), /Mova a carta/);
+  assert.ok(await page.locator('#saveStatus').isVisible());
+  await page.evaluate(() => { Storage.prototype.setItem = window.writeSave; });
+  await page.locator('#saveStatus').waitFor({ state: 'hidden' });
+  assert.equal((await saved(page, 1)).history.length, 1);
+});
+
 test('o relógio conserva o tempo entre jogadas ao recarregar a página', async t => {
   const page = await open(t);
   await page.locator('.stock').tap();

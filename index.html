@@ -169,6 +169,14 @@
     padding: max(16px, env(safe-area-inset-top)) 0 clamp(20px, 5vh, 50px);
     font-size: 15px;
   }
+  #saveStatus {
+    grid-column: 1 / -1;
+    margin-bottom: -18px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
   #mode { gap: 6px; padding: 0 6px; justify-self: start }
   #mode .icon { width: 16px; height: 16px }
   #sound { padding: 0; width: 44px; justify-self: end }
@@ -655,6 +663,7 @@
     .choices .card { width: 50px; margin-bottom: 4px }
     header, main, footer { max-width: 120dvh }
     header { padding: 4px 0 10px; font-size: 13px }
+    #saveStatus { margin-bottom: 0 }
     .stats { gap: 14px; font-size: 13px }
     #board { row-gap: 12px }
     .pile { aspect-ratio: 1 / 1.35 }
@@ -691,6 +700,7 @@
       <path class="muted" d="m16 10 5 5m0-5-5 5"/>
     </svg>
   </button>
+  <div id="saveStatus" role="status" hidden></div>
 </header>
 <main>
   <div id="board" aria-label="Mesa de Paciência"></div>
@@ -786,6 +796,8 @@ let startedAt = null;
 let storedValue = null;
 let revision = 0;
 let pendingSave = null;
+let saveTimer;
+let saveFailed = false;
 
 const soundButton = byId('sound');
 const effects = {};
@@ -1013,11 +1025,12 @@ function loadGame(saved) {
   startedAt = game.moves && !won() && !document.hidden ? performance.now() : null;
 }
 
-function syncGame(value) {
+function syncGame(value, updateGame = false) {
   if (value === storedValue) return true;
   const saved = readSave(value);
   if (!saved) {
-    // O armazenamento pode ter sido limpo enquanto a partida estava aberta.
+    // Preserve a gravação inválida para o aviso de recuperação ao recarregar.
+    if (value !== null && !updateGame) return false;
     storedValue = value;
     return true;
   }
@@ -1041,33 +1054,50 @@ function syncGame(value) {
   return false;
 }
 
-function save(clockOnly = false) {
-  if (pendingSave) {
-    if (!clockOnly) pendingSave = 'game';
-    return;
-  }
-  pendingSave = clockOnly ? 'clock' : 'game';
-  const commit = () => {
-    const updateGame = pendingSave === 'game';
-    pendingSave = null;
-    try {
-      const current = localStorage.getItem(storageKey);
-      if (!syncGame(current)) return;
-      const nextRevision = updateGame ? revision + 1 : revision;
-      const value = JSON.stringify({ game, elapsed: currentTime(), history, revision: nextRevision });
+function commitSave() {
+  if (!pendingSave) return;
+  const updateGame = pendingSave === 'game';
+  pendingSave = null;
+  clearTimeout(saveTimer);
+  const status = byId('saveStatus');
+  try {
+    const current = localStorage.getItem(storageKey);
+    if (syncGame(current, updateGame)) {
+      // O relógio só atualiza o tempo. Preserve a mesa e o histórico que já estão no disco.
+      const writeGame = updateGame || current === null;
+      const state = writeGame ? { game, history, revision: revision + 1 } : JSON.parse(current);
+      state.elapsed = currentTime();
+      const value = JSON.stringify(state);
       localStorage.setItem(storageKey, value);
       storedValue = value;
-      revision = nextRevision;
-    } catch (error) {
-      notify('Não foi possível salvar a partida neste dispositivo');
+      if (writeGame) revision = state.revision;
     }
-  };
-  // O bloqueio mantém a leitura e a gravação juntas entre abas.
-  if (navigator.locks) {
-    navigator.locks.request(storageKey, commit).catch(commit);
-  } else {
-    commit();
+    saveFailed = false;
+    status.hidden = true;
+  } catch (error) {
+    saveFailed = true;
+    if (status.hidden || status.textContent !== 'Partida não salva neste dispositivo') {
+      status.textContent = 'Partida não salva neste dispositivo';
+      status.hidden = false;
+    }
   }
+}
+
+function save(clockOnly = false) {
+  const waiting = pendingSave;
+  if (!clockOnly || saveFailed) pendingSave = 'game';
+  else if (!waiting) pendingSave = 'clock';
+  if (document.hidden || !navigator.locks) return commitSave();
+  if (waiting) return;
+  if (!saveFailed) {
+    saveTimer = setTimeout(() => {
+      const status = byId('saveStatus');
+      status.textContent = 'Salvando partida…';
+      status.hidden = false;
+    }, 250);
+  }
+  // O bloqueio mantém a leitura e a gravação juntas entre abas.
+  navigator.locks.request(storageKey, commitSave).catch(commitSave);
 }
 
 function setDarkMode(enabled) {
@@ -1641,6 +1671,8 @@ function startGame() {
       // O armazenamento pode ser bloqueado durante a partida.
     }
   });
+  // Ao fechar, a fila de Web Locks pode ser descartada antes de executar a gravação.
+  window.addEventListener('pagehide', commitSave);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && startedAt !== null) {
       pauseClock();
