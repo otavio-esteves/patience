@@ -404,6 +404,47 @@ test('uma coluna longa permite rolar sobre cartas sem jogada e mantém o rodapé
   assert.equal(await page.locator('#moves').textContent(), '0 jogadas');
 });
 
+test('em paisagem a distribuição inicial e os quatro controles cabem na tela', async t => {
+  const page = await open(t);
+  for (const [width, height] of [[640, 320], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--table-height') ===
+      innerHeight - document.querySelector('header').offsetHeight - document.querySelector('footer').offsetHeight + 'px');
+    const footer = await page.locator('footer').boundingBox();
+    assert.ok(Math.round(footer.y + footer.height) <= height);
+    assert.ok(await page.locator('footer button').evaluateAll(buttons =>
+      buttons.every(button => button.scrollWidth <= button.clientWidth)));
+    assert.ok(await page.locator('.column .card').evaluateAll(cards =>
+      cards.every(card => card.getBoundingClientRect().bottom <= document.querySelector('footer').getBoundingClientRect().top)));
+  }
+});
+
+test('a dica deixa a última carta visível e destaca a base vazia inteira no Mar', async t => {
+  const page = await open(t);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await setColumns(page, [[12, 24, 10, 22, 8, 20, 6, 18, 4, 16, 2, 14, 0]]);
+  await page.locator('#hint').tap();
+  assert.ok(await page.locator('.foundation.target[data-pile="2"]').isVisible());
+  const card = await page.locator('[data-id="0"].marked').boundingBox();
+  const notice = await page.locator('#notice').boundingBox();
+  assert.ok(card.y + card.height <= notice.y);
+  assert.ok(notice.y + notice.height <= (await page.locator('footer').boundingBox()).y);
+});
+
+test('a dica deixa o botão de conclusão livre e o menu usa as cartas do tema ativo', async t => {
+  const page = await open(t);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await nearVictory(page, 1, 90, 120);
+  await page.locator('#openThemes').tap();
+  await page.locator('[data-choice="classico"]').tap();
+  await page.locator('#hint').tap();
+  const finish = await page.locator('#finish').boundingBox();
+  const notice = await page.locator('#notice').boundingBox();
+  assert.ok(finish.y + finish.height <= notice.y);
+  await page.locator('#new').tap();
+  assert.equal(await page.locator('#menu .classic-face').count(), 2);
+});
+
 test('a navegação por Tab mantém a última carta acima do rodapé', async t => {
   const page = await open(t);
   await page.setViewportSize({ width: 360, height: 540 });

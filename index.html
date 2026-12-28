@@ -8,8 +8,10 @@
   * { box-sizing: border-box }
   :root {
     color-scheme: light;
-    scroll-padding-bottom: var(--footer-height, 0px);
     --gap: clamp(5px, 1.45vw, 18px);
+    --pile-ratio: 1.4;
+    --back-step: .22;
+    --board-bottom: 18px;
     --radius: clamp(5px, .9vw, 12px);
     --inset: clamp(9px, 3vw, 44px);
     font-family: system-ui, sans-serif;
@@ -26,7 +28,7 @@
     --symbol: #ffffff70;
     --paper: white;
     --black: #23324a;
-    --red: #ed4053;
+    --red: #d73549;
     --back: #67d0db;
     --art:
       radial-gradient(ellipse 78% 26% at 72% 102%, #236dba 99%, transparent 100%),
@@ -64,10 +66,10 @@
       repeating-linear-gradient(45deg, transparent 0 4cqw, #f5f3dc66 4cqw 5cqw),
       repeating-linear-gradient(-45deg, transparent 0 4cqw, #f5f3dc66 4cqw 5cqw);
   }
-  [data-theme="menta"] body, [data-theme="menta"].preview, [data-theme="menta"] footer {
+  [data-theme="menta"] body, [data-theme="menta"].preview {
     background: radial-gradient(ellipse at 50% 12%, #e1f5e7, #b3ddc8);
   }
-  [data-theme="classico"] body, [data-theme="classico"].preview, [data-theme="classico"] footer {
+  [data-theme="classico"] body, [data-theme="classico"].preview {
     background:
       repeating-linear-gradient(32deg, #fff0 0 2px, #ffffff04 2px 3px),
       repeating-linear-gradient(-32deg, #0000 0 2px, #00000005 2px 3px),
@@ -97,6 +99,7 @@
   :root[data-dark][data-theme="menta"], [data-dark] .preview[data-theme="menta"] {
     --table: #132f2b;
     --paper: #29433d;
+    --red: #ff8391;
     --back: #17564e;
   }
   :root[data-dark][data-theme="classico"], [data-dark] .preview[data-theme="classico"] {
@@ -105,10 +108,10 @@
     --black: #f6edda;
     --back: #193453;
   }
-  [data-dark][data-theme="menta"] :is(body, footer), [data-dark] .preview[data-theme="menta"] {
+  [data-dark][data-theme="menta"] body, [data-dark] .preview[data-theme="menta"] {
     background: radial-gradient(ellipse at 50% 12%, #20483f, var(--table));
   }
-  [data-dark][data-theme="classico"] :is(body, footer), [data-dark] .preview[data-theme="classico"] {
+  [data-dark][data-theme="classico"] body, [data-dark] .preview[data-theme="classico"] {
     background:
       repeating-linear-gradient(32deg, #fff0 0 2px, #ffffff04 2px 3px),
       repeating-linear-gradient(-32deg, #0000 0 2px, #00000005 2px 3px),
@@ -128,11 +131,12 @@
     --symbol: #ffffff8c;
     background: var(--felt);
   }
-  :root[data-palette] :is(body, footer, .preview) {
+  :root[data-palette] :is(body, .preview) {
     background: radial-gradient(ellipse at 50% 12%, #ffffff0a, #00000019), var(--felt);
   }
-  body, footer { background-attachment: fixed }
   body {
+    display: flex;
+    flex-direction: column;
     margin: 0;
     min-height: 100dvh;
     user-select: none;
@@ -177,7 +181,7 @@
   }
   header, main {
     width: min(calc(100% - 2 * var(--inset)), 880px, max(550px, 106dvh));
-    margin: auto;
+    margin: 0 auto;
   }
   header {
     display: grid;
@@ -198,13 +202,9 @@
   #mode .icon { width: 16px; height: 16px }
   #sound { padding: 0; width: 44px; justify-self: end }
   footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
     width: 100%;
+    margin: 0 auto;
     padding: 14px 0 max(18px, env(safe-area-inset-bottom));
-    background-color: var(--table);
-    z-index: 110;
   }
   footer button {
     flex: 1;
@@ -222,18 +222,21 @@
   .stats span { display: flex; align-items: center; gap: 6px }
   .stats .icon { width: 18px; height: 18px; opacity: .85 }
   .actions { justify-content: center; font-size: 14px }
-  main { padding-bottom: var(--footer-height, 100px) }
-  .long-board footer { position: static; margin: auto }
+  main {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
   #board {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: clamp(20px, 6vh, 60px) var(--gap);
     touch-action: pan-y;
-    padding-bottom: 18px;
+    padding-bottom: var(--board-bottom);
   }
   .pile {
     position: relative;
-    aspect-ratio: 1 / 1.4;
+    aspect-ratio: 1 / var(--pile-ratio);
     width: 100%;
     min-height: 0;
     align-self: start;
@@ -398,19 +401,19 @@
   }
   .stock, .stock .card { cursor: pointer; touch-action: none }
   .dragging { z-index: 100; pointer-events: none; box-shadow: 0 9px 16px #0a493b44; cursor: grabbing }
-  .marked { outline: 3px solid var(--gold); outline-offset: -2px }
+  .card.marked, .target .card:last-child {
+    outline: 2px solid var(--gold);
+    outline-offset: -1px;
+    box-shadow: inset 0 0 0 3px #28374a;
+  }
   .target { box-shadow: 0 0 0 3px var(--gold); background: #f5cf7933 }
-  .target .card:last-child { outline: 3px solid var(--gold); outline-offset: -2px }
   .flash { animation: shake .22s ease }
   @keyframes shake { 35% { translate: -3px } 70% { translate: 3px } }
   @media (prefers-reduced-motion: reduce) {
     .flash { animation: none; outline: 2px solid var(--gold) }
   }
   #notice {
-    position: fixed;
-    bottom: calc(100px + env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
+    margin: auto auto 0;
     background: #0b5d48;
     color: #fff;
     border-radius: 18px;
@@ -419,8 +422,7 @@
     pointer-events: none;
     text-align: center;
     width: max-content;
-    max-width: 90%;
-    z-index: 120;
+    max-width: 100%;
   }
   :root[data-palette] #notice {
     background: linear-gradient(#0003, #0003), var(--felt);
@@ -549,8 +551,8 @@
   }
   .choices button:first-child .card { transform: rotate(-6deg) }
   .choices button:last-child .card { transform: rotate(6deg) }
-  .choices .card .rank { font-size: 35cqw }
-  .choices .card .suit { font-size: 76cqw; top: 63% }
+  .choices .card:not(.classic-face) .rank { font-size: 35cqw }
+  .choices .card:not(.classic-face) .suit { font-size: 76cqw; top: 63% }
   .choices small { font-size: 12px; font-weight: 400 }
   .choices button[aria-pressed=true] { box-shadow: inset 0 0 0 2px #135548; background: #dcf6e8 }
   dialog .actions { justify-content: space-between }
@@ -661,11 +663,11 @@
     pointer-events: none;
   }
   .preview .card + .card { left: 45%; transform: translateY(-50%) rotate(9deg) }
-  [data-theme="menta"] :is(#board, #celebration) .rank, .preview[data-theme="menta"] .rank {
+  [data-theme="menta"] :is(#board, #celebration, .choices) .rank, .preview[data-theme="menta"] .rank {
     font-size: 30cqw;
     color: inherit;
   }
-  [data-theme="menta"] :is(#board, #celebration) .suit, .preview[data-theme="menta"] .suit {
+  [data-theme="menta"] :is(#board, #celebration, .choices) .suit, .preview[data-theme="menta"] .suit {
     font-family: Georgia, serif;
   }
   .classic-face .rank { font: bold 26cqw/1 Georgia, serif; left: 5% }
@@ -693,6 +695,7 @@
   .column .classic-face:not(:last-child) :is(.mirror, .pip, .court),
   .waste .classic-face:not(:last-child) :is(.mirror, .pip, .court) { display: none }
   @media (max-width: 720px) {
+    :root { --pile-ratio: 1.54; --back-step: .34 }
     header { font-size: 14px; padding-bottom: clamp(22px, 5vh, 42px) }
     .stats { gap: 18px; font-size: 14px }
     .stats .icon { width: 17px; height: 17px }
@@ -700,7 +703,6 @@
     .rank.ten { font-size: 34cqw }
     .suit { font-size: 82cqw; top: 65% }
     .column .card:not(:last-child) .suit { font-size: 32cqw }
-    .pile { aspect-ratio: 1 / 1.54 }
     footer button { font-size: 13px }
     .classic-face .rank { font-size: 33cqw }
     .classic-face .rank.ten { font-size: 29cqw }
@@ -714,15 +716,15 @@
     .stats { gap: 11px; font-size: 13px }
     .stats span { gap: 4px }
     #mode { padding: 0; gap: 3px; font-size: 13px }
-    #sound { width: 38px }
     #themes { padding: 14px }
     .theme-list { gap: 4px }
     .theme-list button { font-size: 12px }
+    .palette-list { gap: 0; margin-inline: -10px }
     .palette-list button { font-size: 11px }
     .swatch { width: 30px; height: 30px }
   }
   @media (max-height: 510px) and (orientation: landscape) {
-    :root { scroll-padding-bottom: 0 }
+    :root { --pile-ratio: 1.35; --back-step: .22; --row-gap: 12px }
     #themes { padding: 12px 16px }
     #themes .actions { margin-bottom: 6px }
     #darkMode { margin-top: 6px }
@@ -736,18 +738,21 @@
     .choices { margin: 10px 0 }
     .choices button { padding: 10px 6px }
     .choices .card { width: 50px; margin-bottom: 4px }
-    header, main, footer { max-width: 120dvh }
+    /* A distribuição inicial tem duas alturas de carta e seis intervalos de cartas viradas. */
+    header, main {
+      --card-width: calc((var(--table-height, 100dvh) - var(--row-gap) - var(--board-bottom))
+        / (2 * var(--pile-ratio) + 6 * var(--back-step)));
+      max-width: min(120dvh, calc(7 * var(--card-width) + 6 * var(--gap)));
+    }
     header { padding: 4px 0 10px; font-size: 13px }
     #saveStatus { margin-bottom: 0 }
     #records, #recordMessage, #recordError { margin-bottom: 8px }
     .stats { gap: 14px; font-size: 13px }
-    #board { row-gap: 12px }
-    .pile { aspect-ratio: 1 / 1.35 }
-    footer { position: static; margin: auto; padding: 0 0 6px }
-    footer button { flex-direction: row; font-size: 13px; padding: 4px 0 }
+    #board { row-gap: var(--row-gap) }
+    footer { max-width: max(400px, 120dvh); padding: 0 0 6px }
+    footer button { flex-direction: row; font-size: 13px; padding: 4px 0; white-space: nowrap }
     footer .icon { width: 20px; height: 20px }
-    main { padding-bottom: 0 }
-    #notice { bottom: 60px }
+    #notice { padding: 6px 14px; font-size: 13px }
   }
   @media (max-height: 360px) and (orientation: landscape) {
     #themes { width: min(540px, 94%) }
@@ -787,6 +792,7 @@
 <main>
   <div id="board" aria-label="Mesa de Paciência"></div>
   <button id="finish" class="primary" hidden>Completar partida</button>
+  <div id="notice" role="status" hidden></div>
 </main>
 <footer class="actions">
     <button id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>Desfazer</button>
@@ -805,7 +811,6 @@
       Novo jogo
     </button>
 </footer>
-<div id="notice" role="status" hidden></div>
 <dialog id="themes" aria-labelledby="themesTitle" closedby="any">
   <div class="actions">
     <h2 id="themesTitle">Temas</h2>
@@ -876,6 +881,9 @@ const storageKey = 'patience.v1';
 const historyLimit = 50;
 const byId = id => document.getElementById(id);
 const board = byId('board');
+const header = document.querySelector('header');
+const footer = document.querySelector('footer');
+const notice = byId('notice');
 const menu = byId('menu');
 const themes = byId('themes');
 const themeButtons = [...themes.querySelectorAll('[data-choice]')];
@@ -1409,20 +1417,22 @@ function render(animate = false, dealing = false) {
       });
     }
   }
-  const footerHeight = document.querySelector('footer').offsetHeight;
+  const footerHeight = footer.offsetHeight;
+  const tableHeight = innerHeight - header.offsetHeight - footerHeight;
+  document.documentElement.style.setProperty('--table-height', tableHeight + 'px');
+  const style = getComputedStyle(board);
+  const bottomSpace = parseFloat(style.getPropertyValue('--board-bottom'));
   const { width, height, top: start } = slots[6].getBoundingClientRect();
-  const room = innerHeight - (start + scrollY) - height - 18 - footerHeight;
+  const room = innerHeight - (start + scrollY) - height - bottomSpace - footerHeight;
   const compact = matchMedia('(max-width: 720px)').matches;
   const faceStep = width * (compact ? .55 : .47);
-  const backStep = width * (compact ? .34 : .22);
+  const backStep = width * parseFloat(style.getPropertyValue('--back-step'));
   // Preserve a leitura dos valores ao compactar as colunas mais longas.
   const longest = Math.max(...columns.map(pile => game.piles[pile].slice(0, -1)
     .reduce((sum, card) => sum + (card.up ? faceStep : backStep), 0)));
   const scale = Math.max(.92, Math.min(1, room / longest));
-  // Quando a coluna não cabe, o rodapé acompanha a mesa na rolagem.
+  // Permite rolar sobre cartas sem jogadas quando a coluna ultrapassa a tela.
   const longBoard = longest * scale > room;
-  document.documentElement.classList.toggle('long-board', longBoard);
-  document.documentElement.style.setProperty('--footer-height', (longBoard ? 0 : footerHeight) + 'px');
   let bottom = 0;
   for (const [pile, slot] of slots.entries()) {
     slot.querySelectorAll('.card').forEach(node => node.remove());
@@ -1453,7 +1463,7 @@ function render(animate = false, dealing = false) {
     if (slot.tabIndex === 0) slot.setAttribute('role', 'button');
     else slot.removeAttribute('role');
   }
-  board.style.paddingBottom = bottom + 18 + 'px';
+  board.style.paddingBottom = bottom + bottomSpace + 'px';
   if (motion) {
     const deck = slots[stock].getBoundingClientRect();
     let drawn = 0;
@@ -1488,19 +1498,27 @@ function clearMarks() {
   selected = null;
   board.querySelectorAll('.marked,.target').forEach(node => node.classList.remove('marked', 'target'));
   clearTimeout(noticeTimer);
-  byId('notice').hidden = true;
+  notice.hidden = true;
 }
 
 function notify(message) {
-  byId('notice').textContent = message;
-  byId('notice').hidden = false;
+  const controlsVisible = footer.getBoundingClientRect().top < innerHeight;
+  notice.textContent = message;
+  notice.hidden = false;
+  notice.scrollIntoView({ block: 'nearest' });
+  if (controlsVisible) {
+    // Mantenha as bases na tela quando o aviso empurrar o rodapé para baixo.
+    const overflow = footer.getBoundingClientRect().bottom - innerHeight;
+    const space = board.getBoundingClientRect().top - 4;
+    if (overflow > 0 && space > 0) window.scrollBy(0, Math.min(overflow, space));
+  }
   noticeTimer = setTimeout(clearMarks, 2600);
 }
 
 function mark(source, to) {
   const node = slots[source.from].querySelector('[data-index="' + source.index + '"]');
   node.classList.add('marked');
-  const target = slots[to].lastElementChild;
+  const target = slots[to].querySelector('.card:last-child');
   (target || slots[to]).classList.add(target ? 'marked' : 'target');
 }
 
@@ -1528,7 +1546,7 @@ function hint() {
   options.sort((a, b) => b.priority - a.priority);
   if (options.length) {
     mark(options[0].source, options[0].to);
-    notify('Mova a carta destacada para o destino marcado');
+    notify('Mova a carta para o destino marcado');
   } else if (topCard(stock) || topCard(waste)) {
     slots[stock].classList.add('target');
     if (topCard(stock)) notify('Vire a próxima carta');
@@ -1794,13 +1812,16 @@ function choose(draw) {
   byId('records').textContent = 'Recordes · ' + scores.join(' · ');
 }
 for (const button of choices) {
-  const king = cardNode({ rank: 13, suit: Number(button.dataset.suit), up: true }, 0, 'mar');
-  king.setAttribute('aria-hidden', 'true');
-  button.prepend(king);
   button.onclick = () => choose(Number(button.dataset.draw));
 }
 byId('mode').onclick = byId('new').onclick = () => {
   if (finishing || drag) return;
+  for (const button of choices) {
+    const king = cardNode({ rank: 13, suit: Number(button.dataset.suit), up: true });
+    king.setAttribute('aria-hidden', 'true');
+    button.querySelector('.card')?.remove();
+    button.prepend(king);
+  }
   choose(game.draw);
   shuffleSwitch.setAttribute('aria-checked', Boolean(game.shuffleOnRecycle));
   menu.showModal();
