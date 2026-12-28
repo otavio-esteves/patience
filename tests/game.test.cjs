@@ -126,6 +126,29 @@ test('uma falha ao salvar os recordes avisa na vitória e permite gravá-los na 
   assert.equal(await page.locator('#records').textContent(), 'Recordes · 01:30 · 120 jogadas');
 });
 
+test('a cor da mesa persiste com o tema e o modo escuro e pode voltar ao padrão', async t => {
+  const page = await open(t);
+  await page.locator('#openThemes').tap();
+  await page.locator('[data-choice="menta"]').tap();
+  await page.locator('#openThemes').tap();
+  await page.locator('#darkMode').tap();
+  const table = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const original = await table();
+  await page.locator('[data-palette="azul"]').tap();
+  const blue = await table();
+  assert.notEqual(blue, original);
+  await page.reload();
+  assert.equal(await table(), blue);
+  await page.locator('#openThemes').tap();
+  assert.equal(await page.locator('[data-palette][aria-pressed="true"]').textContent(), 'Azul');
+  assert.equal(await page.locator('[data-choice][aria-pressed="true"]').getAttribute('data-choice'), 'menta');
+  assert.equal(await page.locator('#darkMode').getAttribute('aria-checked'), 'true');
+  await page.locator('[data-palette="padrao"]').tap();
+  assert.equal(await table(), original);
+  await page.reload();
+  assert.equal(await table(), original);
+});
+
 test('outra aba acompanha a partida e seu fechamento preserva o progresso', async t => {
   const page = await open(t);
   const other = await page.context().newPage();

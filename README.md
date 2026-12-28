@@ -6,7 +6,7 @@ Paciência Klondike para navegador e Android, com suporte a toque, arraste e tec
 
 Abra [index.html](index.html) no navegador e mantenha a pasta `sounds` ao lado do arquivo para ouvir os efeitos.
 
-Em **Novo jogo**, escolha **Fácil** para virar uma carta por vez ou **Difícil** para virar três. Em **Temas**, você pode trocar o visual e ativar o modo escuro durante a partida.
+Em **Novo jogo**, escolha **Fácil** para virar uma carta por vez ou **Difícil** para virar três. Em **Temas**, combine o estilo das cartas com a cor da mesa e o modo escuro. A opção **Padrão** restaura a cor original do tema.
 
 O menu **Novo jogo** mostra o melhor tempo e o menor número de jogadas de cada dificuldade. A primeira vitória estabelece os dois recordes. Ao vencer, o jogo avisa quais você superou. O tempo é comparado em segundos e os recordes ficam salvos no dispositivo.
 
